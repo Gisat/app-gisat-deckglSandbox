@@ -1,3 +1,9 @@
+## [1.30.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.29.0...v1.30.0) (2026-11-30)
+
+### Features
+
+* **mintarder-ruhrtalbruecke:** draw final-class interval lines on the displacement chart ([dc3af4a](https://github.com/Gisat/app-gisat-deckglSandbox/commit/dc3af4aa9cd528c71858d354b9f7f342d78903f6))
+
 ## [1.29.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.28.0...v1.29.0) (2026-11-27)
 
 ### Features
