@@ -9,6 +9,7 @@ import {
   RELIABILITY_THRESHOLD_STEP,
   dotColorForDate,
   loadTrackClassification,
+  segmentsForEntry,
 } from './trackClassification';
 import {
   DEFAULT_OFFSET_FACTOR,
@@ -32,6 +33,9 @@ function formatNumber(value, digits) {
 
 const RAW_SERIES_ID = 'Displacement';
 const OFFSET_COLOR = '#40E0D0';
+// One colour for every fitted interval: the segment overlay is deliberately not
+// reliability-coloured, so it reads as a single trend above the coloured dots.
+const SEGMENT_COLOR = '#333333';
 const RAW_POINT_SIZE = 3.5;
 const OFFSET_POINT_SIZE = 2.2;
 
@@ -53,6 +57,53 @@ function VariablePointSymbol({ datum, size, color, borderWidth, borderColor }) {
 }
 
 /**
+ * Straight final-class interval segments.
+ *
+ * Nivo 0.99 calls custom layer entries as plain functions with the merged
+ * chart props, so `xScale` / `yScale` are already configured here. Segments are
+ * not part of the `data` prop, so the legend, mesh and point colours are
+ * unaffected. All segments share one colour; only their endpoints differ. Each
+ * segment only scales its own endpoints; a non-finite result skips that line
+ * rather than drawing to the origin.
+ */
+function SegmentLinesLayer({ segments, xScale, yScale }) {
+  if (!segments || segments.length === 0) return null;
+  return (
+    <g>
+      {segments.map((segment) => {
+        const x1 = xScale(new Date(segment.startMs));
+        const x2 = xScale(new Date(segment.stopMs));
+        const y1 = yScale(segment.offsetStart);
+        const y2 = yScale(segment.offsetStop);
+        if (![x1, x2, y1, y2].every(Number.isFinite)) return null;
+        const reliability = segment.reliability == null
+          ? '–'
+          : segment.reliability.toFixed(2);
+        const title = `n=${segment.n} ${formatDate(new Date(segment.startMs))}`
+          + ` → ${formatDate(new Date(segment.stopMs))}\n`
+          + `${segment.offsetStart.toFixed(2)} → ${segment.offsetStop.toFixed(2)} mm\n`
+          + `reliability ${reliability}`;
+        return (
+          <line
+            key={segment.n}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            stroke={SEGMENT_COLOR}
+            strokeWidth={2}
+            strokeLinecap="round"
+            opacity={0.85}
+          >
+            <title>{title}</title>
+          </line>
+        );
+      })}
+    </g>
+  );
+}
+
+/**
  * Displacement timeline card for a single InSAR point.
  *
  * Plots every `d_YYYYMMDD` property (displacement in mm) against its date in
@@ -62,6 +113,11 @@ function VariablePointSymbol({ datum, size, color, borderWidth, borderColor }) {
  * Dots are coloured by the track's final-class CSV reliability for the sample
  * date: blue at or above the threshold, grey below, black when the CSV has no
  * interval covering that date (or no row for the point).
+ *
+ * Each populated CSV interval also draws one straight line from
+ * `(date_start, offset_start)` to `(date_stop, offset_stop)` in mm, in a single
+ * neutral colour above the dots. Lines always use the raw offsets, never the λ
+ * copies.
  *
  * Two optional turquoise series shift the raw displacement by `±wavelength ×
  * factor` (wavelength from the track metadata). They are hidden when the
@@ -163,6 +219,13 @@ export default function TimelineChart({
     ? classification.byId?.get(pointId) ?? null
     : null;
 
+  const segments = useMemo(
+    () => (classificationStatus === 'ready'
+      ? segmentsForEntry(classificationEntry)
+      : []),
+    [classificationStatus, classificationEntry],
+  );
+
   const rawSamples = useMemo(() => {
     // While the CSV is in flight keep the previous blue instead of flashing
     // black; the caption below says why. Any other unresolved state is black.
@@ -236,6 +299,56 @@ export default function TimelineChart({
 
     return result;
   }, [rawSamples, plusOffset, minusOffset, plusFactor, minusFactor]);
+
+  // Nivo's automatic domains only scan `data`; a custom layer does not widen
+  // them. Both axes therefore include segment endpoints explicitly, and both
+  // include the λ-offset copies so toggling a factor cannot push them outside.
+  const yDomain = useMemo(() => {
+    const values = [];
+    for (const item of series) {
+      for (const point of item.data) {
+        if (Number.isFinite(point.y)) values.push(point.y);
+      }
+    }
+    for (const segment of segments) {
+      values.push(segment.offsetStart, segment.offsetStop);
+    }
+    if (values.length === 0) return [0, 1];
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    // Single-sample points occur, and a zero-height range would make nivo
+    // divide by zero; pad by ±1 mm like the other time-series chart.
+    if (min === max) {
+      min -= 1;
+      max += 1;
+    }
+    return [min, max];
+  }, [series, segments]);
+
+  const xDomain = useMemo(() => {
+    const times = [];
+    for (const item of series) {
+      for (const point of item.data) {
+        if (point.x instanceof Date && !Number.isNaN(point.x.getTime())) {
+          times.push(point.x.getTime());
+        }
+      }
+    }
+    for (const segment of segments) {
+      times.push(segment.startMs, segment.stopMs);
+    }
+    if (times.length === 0) return null;
+    return [new Date(Math.min(...times)), new Date(Math.max(...times))];
+  }, [series, segments]);
+
+  // Keep the layer array identity stable: nivo honours function entries as
+  // custom layers, and a fresh closure every render would churn them.
+  const segmentLayer = useMemo(() => {
+    function SegmentLayer(layerProps) {
+      return <SegmentLinesLayer {...layerProps} segments={segments} />;
+    }
+    return SegmentLayer;
+  }, [segments]);
 
   let statusMessage = null;
   if (classificationStatus === 'loading' || classificationStatus === 'idle') {
@@ -493,8 +606,18 @@ export default function TimelineChart({
           // Deliberately no `precision: 'day'`: nivo truncates with *local* time
           // setters, which shifts UTC-midnight samples by the UTC offset. The
           // `d_*` samples are already day-precise, so the default precision is exact.
-          xScale={{ type: 'time', useUTC: true }}
-          yScale={{ type: 'linear', min: 'auto', max: 'auto', stacked: false, reverse: false }}
+          xScale={{
+            type: 'time',
+            useUTC: true,
+            ...(xDomain ? { min: xDomain[0], max: xDomain[1] } : {}),
+          }}
+          yScale={{
+            type: 'linear',
+            min: yDomain[0],
+            max: yDomain[1],
+            stacked: false,
+            reverse: false,
+          }}
           axisTop={null}
           axisRight={null}
           axisBottom={{
@@ -516,7 +639,9 @@ export default function TimelineChart({
           colors={[DOT_COLORS.reliable]}
           // nivo 0.99 has no `enableLine`; omitting the `lines` layer removes the
           // connecting line while keeping the per-sample dots, mesh and crosshair.
-          layers={['grid', 'markers', 'axes', 'areas', 'crosshair', 'points', 'slices', 'mesh', 'legends']}
+          // Segments paint above the mesh capture rect and the points so the
+          // single-colour overlay stays visible; only the legends sit above them.
+          layers={['grid', 'markers', 'axes', 'areas', 'crosshair', 'slices', 'mesh', 'points', segmentLayer, 'legends']}
           pointSize={RAW_POINT_SIZE}
           pointSymbol={VariablePointSymbol}
           enablePoints={true}

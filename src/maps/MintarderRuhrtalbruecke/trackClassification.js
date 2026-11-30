@@ -2,9 +2,11 @@
  * Per-track final-class CSV: fetch, cache, parse and reliability lookups.
  *
  * One CSV row per InSAR point, keyed by `ID`. Each row lists interval blocks
- * `N = 1..G` with `date_start_N`, `date_stop_N` and `reliability_N`. The 2D
- * displacement chart already has the displacement samples (`d_YYYYMMDD`); this
- * module only answers "which colour should this date's dot be?".
+ * `N = 1..G` with `date_start_N`, `date_stop_N`, `offset_start_N`,
+ * `offset_stop_N` and `reliability_N`. The 2D displacement chart already has
+ * the displacement samples (`d_YYYYMMDD`); this module answers "which colour
+ * should this date's dot be?" and supplies the fitted displacement line for
+ * each interval.
  *
  * Pure helpers plus a module-level fetch cache, so nothing here depends on
  * React or the chart library.
@@ -129,7 +131,8 @@ function toFiniteNumber(value) {
  * @param {string} text
  * @returns {Map<string, { id: string, index: number|null,
  *   intervals: Array<{ n: number, startMs: number, stopMs: number,
- *   reliability: number|null }> }>}
+ *   reliability: number|null, offsetStart: number|null,
+ *   offsetStop: number|null }> }>}
  */
 export function parseFinalClassCsv(text) {
   const byId = new Map();
@@ -158,6 +161,12 @@ export function parseFinalClassCsv(text) {
       startColumn: column,
       stopColumn,
       reliabilityColumn: columnIndex.get(`reliability_${match[1]}`) ?? null,
+      offsetStartColumn: columnIndex.get(`offset_start_${match[1]}`) ?? null,
+      // `offset_stop_*` is what the live exports use; `offset_end_*` is only a
+      // defensive fallback for a renamed or older export.
+      offsetStopColumn: columnIndex.get(`offset_stop_${match[1]}`)
+        ?? columnIndex.get(`offset_end_${match[1]}`)
+        ?? null,
     });
   });
 
@@ -185,6 +194,12 @@ export function parseFinalClassCsv(text) {
         startMs,
         stopMs,
         reliability,
+        offsetStart: group.offsetStartColumn == null
+          ? null
+          : toFiniteNumber(row[group.offsetStartColumn]),
+        offsetStop: group.offsetStopColumn == null
+          ? null
+          : toFiniteNumber(row[group.offsetStopColumn]),
       });
     }
     // Sequential blocks in the current data; sorting keeps `find` returning
@@ -207,6 +222,20 @@ export function parseFinalClassCsv(text) {
 }
 
 /**
+ * Colour for one interval, shared by dots and segment lines.
+ *
+ * @param {{ reliability: number|null }|null|undefined} interval
+ * @param {number} threshold
+ * @returns {string}
+ */
+export function intervalColor(interval, threshold) {
+  if (!interval || interval.reliability == null) return DOT_COLORS.missing;
+  return interval.reliability >= threshold
+    ? DOT_COLORS.reliable
+    : DOT_COLORS.unreliable;
+}
+
+/**
  * Colour for one displacement sample date.
  *
  * `black` means "no final-class information": no row, no matching block (a gap
@@ -223,11 +252,36 @@ export function dotColorForDate(entry, dateMs, threshold) {
   const interval = entry.intervals.find(
     (item) => dateMs >= item.startMs && dateMs <= item.stopMs
   );
-  if (!interval) return DOT_COLORS.missing;
-  if (interval.reliability == null) return DOT_COLORS.missing;
-  return interval.reliability >= threshold
-    ? DOT_COLORS.reliable
-    : DOT_COLORS.unreliable;
+  return intervalColor(interval, threshold);
+}
+
+/**
+ * Straight segments for every interval that has both fitted offsets.
+ *
+ * Endpoints are the interval's own `date_start_N` / `offset_start_N` and
+ * `date_stop_N` / `offset_stop_N`, in UTC milliseconds and millimetres.
+ * Intervals with a missing or non-finite offset are skipped: they still colour
+ * dots, but there is nothing to draw. The chart paints every segment with one
+ * constant colour, so no per-interval colour is computed here.
+ *
+ * @param {{ intervals: Array<{ n: number, startMs: number, stopMs: number,
+ *   reliability: number|null, offsetStart: number|null,
+ *   offsetStop: number|null }> }|null|undefined} entry
+ * @returns {Array<{ n: number, startMs: number, stopMs: number,
+ *   offsetStart: number, offsetStop: number, reliability: number|null }>}
+ */
+export function segmentsForEntry(entry) {
+  if (!entry) return [];
+  return entry.intervals
+    .filter((item) => item.offsetStart != null && item.offsetStop != null)
+    .map((item) => ({
+      n: item.n,
+      startMs: item.startMs,
+      stopMs: item.stopMs,
+      offsetStart: item.offsetStart,
+      offsetStop: item.offsetStop,
+      reliability: item.reliability,
+    }));
 }
 
 /** url -> Promise<Map<string, entry>>; one fetch per track per page session. */
