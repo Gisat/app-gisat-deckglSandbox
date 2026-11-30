@@ -1413,7 +1413,10 @@ function MintarderRuhrtalbruecke() {
                     its d_* displacement series; each dot is coloured by the track
                     final-class CSV reliability for that date
                     (blue at or above the reliability threshold in the panel, grey
-                    below, black when the CSV has no interval for it).
+                    below, black when the CSV has no interval for it). The chart also
+                    draws one dark line per final-class interval from
+                    (date_start, offset_start) to (date_stop, offset_stop), above the
+                    dots.
                 </div>
                 <div>
                     Alignment/anchor data:{' '}
