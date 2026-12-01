@@ -1,0 +1,87 @@
+---
+name: create-pr-visuals
+description: Create a pull request against main and attach screenshots of the change to the PR description. Use only when the user explicitly asks to create a PR AND asks for screenshots, visuals, or a screenshot of the change.
+---
+
+# Create a PR with screenshots
+
+Use this only when the user asked for visuals in the same request. On a plain "create PR", do not load this skill.
+
+The screenshot is uploaded to GitHub as a PR attachment. Nothing is committed, no media branch is created, and no files are added to the repo.
+
+## 1. State the plan first
+
+Before doing anything, print one line:
+
+```
+Plan: capture <route> at 1440x900 (after) and attach it under "## Visuals".
+```
+
+If the route or the visible state is unclear, ask once and stop. Never guess a route.
+
+## 2. Resolve the route
+
+- Use the route the user named (for example `/arrow-lod-stream-3d`).
+- Otherwise derive it from the diff:
+  - `git diff origin/main...HEAD --name-only`
+  - map changed files under `src/maps/<Dir>/` to an entry in `src/maps/config.js`
+  - if the change is in shared code (`src/layers/`, `src/components/`), grep its importers before choosing
+- If zero or several routes match, ask once: "which route and which state?"
+
+## 3. Capture
+
+Screenshots go to a temp directory outside the repo:
+
+```bash
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+OUT="/tmp/pr-visuals/$BRANCH"
+bash .kilo/skills/create-pr-visuals/scripts/pr-shot.sh <route> "$OUT/after.png"
+```
+
+The script reuses a dev server already running on port 5173 (VS Code, terminal — whichever) and never stops it. If that server returns a broken page — typically a stale dependency cache after `npm install` — it retries once on a temporary server on port 5199 and tells you to restart yours. Temporary servers are always shut down. It prints JSON with the output path, canvas size, and page errors.
+
+- If the script exits non-zero, or reports no canvas, stop and report the error. Do not attach a screenshot that may be blank.
+- If the image looks blank or half-loaded, retry once with `PR_SHOT_GL=headed` (a visible browser window renders WebGL on the GPU). Do not loop more than twice.
+- Pass a different wait selector or settle time as the 3rd/4th arguments when a route needs it, e.g. `"$OUT/after.png" "[data-ready]" 6000`.
+
+## 4. Write the PR body
+
+Write `$OUT/body.md` with your file-write tool — do not use shell redirection, because `>` is blocked in this repo. The file must sit next to the image so relative paths resolve:
+
+```markdown
+## Visuals
+
+| After |
+| --- |
+| ![After: <what changed>](./after.png) |
+```
+
+Alt text must say what the reviewer should look at — not "screenshot".
+
+## 5. Create or update the PR
+
+The branch must be pushed before a new PR can be opened. Check with `git rev-parse --abbrev-ref --symbolic-full-name @{u}`; if it fails, run `git push -u origin HEAD`. Without an upstream, a non-interactive `gh pr create` fails instead of prompting.
+
+Run from `$OUT` (use that directory as the command's working directory):
+
+```bash
+gh pr create --base main --body-file body.md --attach ./after.png#After
+```
+
+For an existing PR:
+
+```bash
+gh pr edit <number> --body-file body.md --attach ./after.png#After
+```
+
+`gh` uploads the PNG to GitHub and rewrites `./after.png` in the body to the hosted URL. If the body has no reference to the file, `gh` appends it instead — keep the reference so the image stays in the `## Visuals` table.
+
+Requires `gh >= 2.99` for `--attach`; verify with `gh pr create --help`.
+
+## Rules
+
+- Never commit screenshots, never push a media branch, never add files to the repo for this.
+- Do not use `;`, `&`, or `>` in your own bash commands; call the script instead.
+- One screenshot per state the user asked for. No decorative or duplicate shots.
+- If capture fails, say exactly what failed and create the PR without visuals only if the user agrees.
+- Re-running for the same PR replaces the body, so the `## Visuals` section is not duplicated.
