@@ -1,6 +1,6 @@
 // src/maps/config.js
 import MVTPointCloudSpheres from './MVTPointCloudSpheres';
-import MetroD_Google3DTiles from "./MetroD_Google3DTiles/index.jsx";
+// import MetroD_Google3DTiles from "./MetroD_Google3DTiles/index.jsx";
 import MetroD_DEM from "./MetroD_DEM/index.jsx";
 import D8_iconArrows from "./D8_iconArrows/index.jsx";
 import D8_filter from "./D8_filter/index.jsx";
@@ -46,7 +46,7 @@ const mapApps = [
     { category: 'ČEPS', name: 'Poláky, Hradec v2', path: '/polaky-hradec-v2', component: PolakyHradecV2, description: 'Poláky (Hradec) v2 — work in progress; forked from v1 at 1.20.1' },
     { category: 'ČEPS', name: 'Poláky, Hradec v3', path: '/polaky-hradec-v3', component: PolakyHradecV3, description: 'Poláky (Hradec) v3 — forked from v2; the focused pylon shows three separated section stacks (base, mid-shaft, upper cross-arms), one bold horizontal ring per timestep: height is time 2014 → 2026, ring colour is a Viridis time key, and the ring centre shifts along the track toward-sensor bearing by the median LOS displacement (Smoothed 48 / Raw 120 rings, ×500–×2000). Dashed white rings mark 0 mm at each section floor and ceiling; hover shows date and median LOS, click opens the section median scatterer in both charts. COG-sampled ground anchor, focused point cloud hidden, subtractive basemap tint',},
     { category: '3DFLUS', name: 'P1 Metro D: buildings & DEM', path: '/metro-d-dem', component: MetroD_DEM },
-    { category: '3DFLUS', name: 'P1 Metro D: Google 3D Tiles', path: '/metro-d-google-3d-tiles', component: MetroD_Google3DTiles },
+    // { category: '3DFLUS', name: 'P1 Metro D: Google 3D Tiles', path: '/metro-d-google-3d-tiles', component: MetroD_Google3DTiles },
     { category: '3DFLUS', name: 'P1 Metro D: 3D arrows', path: '/metro-d-3d-arrows', component: MetroDarrows3D },
     { category: '3DFLUS', name: 'P3 D8: points as spheres', path: '/d8-mvt-point-cloud-spheres', component: MVTPointCloudSpheres },
     { category: '3DFLUS', name: 'P3 D8: 2D arrows', path: '/d8-icon-arrows', component: D8_iconArrows },
