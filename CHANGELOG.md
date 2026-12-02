@@ -1,3 +1,9 @@
+## [1.32.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.1...v1.32.0) (2026-12-02)
+
+### Features
+
+* **mintarder:** load InSAR tracks from runtime manifest ([f5c0cf3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/f5c0cf3a099acd0fac865ac4807ae8dd31890e4a))
+
 ## [1.31.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.0...v1.31.1) (2026-12-02)
 
 ### Bug Fixes
