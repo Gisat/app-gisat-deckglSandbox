@@ -34,6 +34,7 @@ import {
 import TrackColorSection from './TrackColorSection';
 import { RELIABILITY_THRESHOLD_DEFAULT } from './trackClassification';
 import { DEFAULT_OFFSET_FACTOR, fetchTrackWavelength } from './trackMetadata';
+import { MANIFEST_URL, loadTracksManifest } from './tracksManifest';
 import TimelineChart from './TimelineChart';
 import { buildSelectionRingLayer } from './selectionRing';
 
@@ -100,52 +101,29 @@ const TERRAIN_OPTIONS = {
 };
 
 // ---------------------------------------------------------------------------
-// InSAR point layers (tracks 15A / 37D / 139D)
+// InSAR point layers (track list comes from tracks_files.json)
 // ---------------------------------------------------------------------------
 
-// One entry per measurement track. The GeoParquet files carry no orbit
-// property, so the orbit (which drives the arrow heading pair) is declared
-// here. Any combination of tracks may be visible at once, so point and layer
-// ids are namespaced by track id.
-const TRACKS = [
-    {
-        id: '15A',
-        direction: 'ascending',
-        orbit: 'A',
-        symbol: 'sphere',
-        symbolLabel: 'sphere',
-        url: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_15A_trefin1_final.geoparquet',
-        classificationUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_15A_trefin1_final_class.csv',
-        // 15A is the one track whose metadata file has no `_trefin1` suffix.
-        metadataUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_15A_metadata.txt',
-    },
-    {
-        id: '37D',
-        direction: 'descending',
-        orbit: 'D',
-        symbol: 'cube',
-        symbolLabel: 'cube',
-        url: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_37D_trefin1_final.geoparquet',
-        classificationUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_37D_trefin1_final_class.csv',
-        metadataUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_37D_metadata_trefin1.txt',
-    },
-    {
-        id: '139D',
-        direction: 'descending',
-        orbit: 'D',
-        symbol: 'cone',
-        symbolLabel: 'cone',
-        url: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_139D_trefin1_final.geoparquet',
-        classificationUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_139D_trefin1_final_class.csv',
-        metadataUrl: 'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/vectors/mintander/mintander_139D_metadata_trefin1.txt',
-    },
-];
+// One entry per track from the runtime manifest. The GeoParquet files carry no
+// orbit property, so the orbit is derived from the A/D ID suffix. Any
+// combination of tracks may be visible at once, so point and layer ids are
+// namespaced by track id.
+const trackLabel = (track) => {
+    if (track.orbit === 'A') return `${track.id} ↑`;
+    if (track.orbit === 'D') return `${track.id} ↓`;
+    return track.id;
+};
 
-// Only 139D is shown on load; the other tracks load lazily on first toggle and
-// stay cached afterwards, so re-enabling one never refetches it.
-const DEFAULT_VISIBLE_TRACK_IDS = ['139D'];
-
-const trackLabel = (track) => `${track.id} ${track.orbit === 'A' ? '↑' : '↓'}`;
+// Shared access-failure detector. A direct browser tab is not a CORS request,
+// so a URL can open normally while the same `fetch` is blocked by the bucket's
+// missing Access-Control-Allow-Origin headers. 403s and network-level fetch
+// failures get the same actionable permissions guidance.
+function isAccessError(message) {
+    // Include Safari's wording ("Load failed") and raw header names
+    // ("Access-Control-Allow-Origin"), which do not contain "CORS".
+    return /403|AccessDenied|CORS|Access-Control|Failed to fetch|Load failed|NetworkError|Network request failed/i
+        .test(String(message ?? ''));
+}
 
 // Symbol views for the top-left Symbols row. Shape view draws one shape per
 // track, coloured by its selected color attribute; arrow view keeps the
@@ -337,16 +315,29 @@ function describeLoadError(track, error) {
     // Keep the full URL out of the visible error message; the origin+path
     // identifies the object without repeating it for every track.
     const message = errorMessage(error).split(track.url).join(source);
-    return `Could not load InSAR GeoParquet for track ${track.id} from ${source}. ${message}`;
+    const base = `Could not load InSAR GeoParquet for track ${track.id} from ${source}. ${message}`;
+    // The manifest can load while one track's parquet is still private or
+    // CORS-blocked, so a track-level failure needs file-level guidance too.
+    return isAccessError(message)
+        ? `${base} Make this track file publicly readable and CORS-enabled.`
+        : base;
 }
 
 function MintarderRuhrtalbruecke() {
     const { zRange, onZRangeUpdate } = useTerrainZRange();
-    // Multi-select: every enabled track is drawn. 139D is on by default; the
-    // others are fetched on first enable and cached.
-    const [visibleTrackIds, setVisibleTrackIds] = useState(
-        () => new Set(DEFAULT_VISIBLE_TRACK_IDS)
-    );
+    // The manifest is fetched once per mount. Until it resolves there is no
+    // track list, so no track loads and the panel shows a loading state.
+    const [tracksConfig, setTracksConfig] = useState([]);
+    const [manifestStatus, setManifestStatus] = useState('loading');
+    const [manifestError, setManifestError] = useState(null);
+    const [manifestWarnings, setManifestWarnings] = useState([]);
+    // The manifest resolves after first render, so the default track is chosen
+    // once in an effect. The ref keeps the seeding from re-adding a track the
+    // user later disables.
+    const firstTrackInitialised = useRef(false);
+    // Multi-select: every enabled track is drawn. The first manifest track is
+    // on by default; the others are fetched on first enable and cached.
+    const [visibleTrackIds, setVisibleTrackIds] = useState(() => new Set());
     // Per-track cache: id -> { status, features, error }. Late responses for a
     // hidden track land here and never paint the visible layers.
     const [tracks, setTracks] = useState({});
@@ -366,17 +357,10 @@ function MintarderRuhrtalbruecke() {
     const [heightMode, setHeightMode] = useState('h_ref');
     // Per-track shapes (default) or the 3D LOS arrow / near-zero sphere split.
     const [symbolMode, setSymbolMode] = useState('shapes');
-    // Per-track colour attribute and scale. Session-only; a reload returns to
-    // VEL_AVG with the descending legacy ramp on every track.
-    const [trackColorSettings, setTrackColorSettings] = useState(() =>
-        Object.fromEntries(TRACKS.map((track) => [
-            track.id,
-            {
-                attribute: 'VEL_AVG',
-                scaleId: COLOR_ATTRIBUTE_BY_KEY.VEL_AVG.defaultScaleId,
-            },
-        ]))
-    );
+    // Per-track colour attribute and scale. Seeded from the manifest once it
+    // resolves, then preserved across re-renders so user selections are not
+    // reset. Session-only; a reload returns to VEL_AVG on every track.
+    const [trackColorSettings, setTrackColorSettings] = useState({});
     // Opacity of the four bridge OBJ parts; 1 keeps the as-built look, 0 hides it.
     const [bridgeOpacity, setBridgeOpacity] = useState(1);
     // Reliability cutoff for the selected-point 2D chart dots. Session-only,
@@ -393,10 +377,45 @@ function MintarderRuhrtalbruecke() {
         String(DEFAULT_OFFSET_FACTOR)
     );
 
+    // Fetch the manifest once on mount. A failure is manifest-level: no tracks
+    // are substituted, and the panel explains how to fix access.
+    useEffect(() => {
+        let cancelled = false;
+        loadTracksManifest()
+            .then(({ tracks: loadedTracks, warnings }) => {
+                if (cancelled) return;
+                setTracksConfig(loadedTracks);
+                setManifestWarnings(warnings);
+                setManifestStatus('ready');
+                // Seed colour settings for every manifest track in the same
+                // update so the first render with tracks already has them.
+                setTrackColorSettings((previous) => {
+                    const next = { ...previous };
+                    for (const track of loadedTracks) {
+                        if (!next[track.id]) {
+                            next[track.id] = {
+                                attribute: 'VEL_AVG',
+                                scaleId: COLOR_ATTRIBUTE_BY_KEY.VEL_AVG.defaultScaleId,
+                            };
+                        }
+                    }
+                    return next;
+                });
+            })
+            .catch((error) => {
+                if (cancelled) return;
+                setManifestError(errorMessage(error));
+                setManifestStatus('error');
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     // Load one track once and cache its features; re-enabling a ready track is
     // instant and never refetches. Disabling does not abort or evict.
     const loadTrack = useCallback((id) => {
-        const track = TRACKS.find((entry) => entry.id === id);
+        const track = tracksConfig.find((entry) => entry.id === id);
         if (!track || inFlight.current.has(id)) return;
 
         setTracks((previous) => (previous[id]?.status === 'ready'
@@ -492,11 +511,18 @@ function MintarderRuhrtalbruecke() {
         })();
 
         inFlight.current.set(id, { promise, controller });
-    }, []);
+    }, [tracksConfig]);
 
+    // Pick the default visible track once the manifest has resolved. The ref
+    // makes this a one-shot: a later render or manifest state update must not
+    // re-enable a track the user disabled.
     useEffect(() => {
-        DEFAULT_VISIBLE_TRACK_IDS.forEach((id) => loadTrack(id));
-    }, [loadTrack]);
+        if (tracksConfig.length === 0 || firstTrackInitialised.current) return;
+        firstTrackInitialised.current = true;
+        const firstTrackId = tracksConfig[0].id;
+        setVisibleTrackIds(new Set([firstTrackId]));
+        loadTrack(firstTrackId);
+    }, [tracksConfig, loadTrack]);
 
     // Abort any pending track load when the map unmounts.
     useEffect(() => () => {
@@ -504,7 +530,7 @@ function MintarderRuhrtalbruecke() {
         inFlight.current.clear();
     }, []);
 
-    const visibleTracks = TRACKS.filter((track) => visibleTrackIds.has(track.id));
+    const visibleTracks = tracksConfig.filter((track) => visibleTrackIds.has(track.id));
     const readyTracks = visibleTracks.filter((track) => tracks[track.id]?.status === 'ready');
     const failedTracks = visibleTracks.filter((track) => tracks[track.id]?.status === 'error');
     const loadingTracks = visibleTracks.filter(
@@ -544,9 +570,14 @@ function MintarderRuhrtalbruecke() {
     // fixed per attribute so every track shares one scale range.
     const trackColorConfig = useMemo(() => {
         const configs = {};
-        for (const track of TRACKS) {
+        for (const track of tracksConfig) {
             const state = tracks[track.id];
-            const settings = trackColorSettings[track.id];
+            // The manifest and its colour seeds land in the same update, but a
+            // fallback keeps the first render safe if they ever split.
+            const settings = trackColorSettings[track.id] ?? {
+                attribute: 'VEL_AVG',
+                scaleId: COLOR_ATTRIBUTE_BY_KEY.VEL_AVG.defaultScaleId,
+            };
 
             const attribute = state?.status === 'ready'
                 && !state.colorStats?.[settings.attribute]?.available
@@ -569,7 +600,7 @@ function MintarderRuhrtalbruecke() {
             };
         }
         return configs;
-    }, [tracks, trackColorSettings]);
+    }, [tracks, trackColorSettings, tracksConfig]);
 
     const handleTrackAttributeChange = useCallback((id, attribute) => {
         setTrackColorSettings((previous) => {
@@ -649,6 +680,25 @@ function MintarderRuhrtalbruecke() {
             setSelectedPoint(null);
         }
     }, []);
+
+    // Tracks without an A/D orbit cannot orient an arrow. They stay available
+    // in the shape view and are listed in the panel while arrows are active.
+    const arrowHiddenTrackIds = useMemo(
+        () => tracksConfig.filter((track) => track.orbit == null).map((track) => track.id),
+        [tracksConfig]
+    );
+
+    // Switching into arrow mode may leave a selection on a now-hidden track.
+    // Clear it so the cyan ring does not float around an invisible symbol.
+    useEffect(() => {
+        if (symbolMode !== 'arrows') return;
+        const hasNoOrbit = (trackId) =>
+            tracksConfig.find((track) => track.id === trackId)?.orbit == null;
+        setSelectedPoint((previous) =>
+            (previous && hasNoOrbit(previous.trackId) ? null : previous));
+        setHoveredPoint((previous) =>
+            (previous && hasNoOrbit(previous.trackId) ? null : previous));
+    }, [symbolMode, tracksConfig]);
 
     // Shared anchor for the point symbols and the selection ring. H_REF is
     // measured above the local ground, H is absolute, and H_dem is the ground
@@ -805,7 +855,7 @@ function MintarderRuhrtalbruecke() {
     const trackSymbols = useMemo(() => {
         const symbols = {};
         if (symbolMode !== 'arrows') return symbols;
-        for (const track of TRACKS) {
+        for (const track of tracksConfig) {
             const state = tracks[track.id];
             if (state?.status !== 'ready') continue;
             let split = symbolCache.current.get(state.features);
@@ -821,7 +871,7 @@ function MintarderRuhrtalbruecke() {
             symbols[track.id] = split;
         }
         return symbols;
-    }, [tracks, symbolMode]);
+    }, [tracks, symbolMode, tracksConfig]);
 
     const pointSymbolLayers = useMemo(() => {
         const hoveredTrackId = hoveredPoint?.trackId ?? null;
@@ -841,10 +891,13 @@ function MintarderRuhrtalbruecke() {
             : {};
 
         const symbolLayers = [];
-        for (const track of TRACKS) {
+        for (const track of tracksConfig) {
             if (!visibleTrackIds.has(track.id)) continue;
             const state = tracks[track.id];
             if (state?.status !== 'ready') continue;
+            // Arrow headings need a known A/D orbit; without one the track is
+            // shown only in the shape view.
+            if (symbolMode === 'arrows' && track.orbit == null) continue;
             const symbols = trackSymbols[track.id];
             const colorConfig = trackColorConfig[track.id];
 
@@ -919,7 +972,7 @@ function MintarderRuhrtalbruecke() {
             );
         }
         return symbolLayers;
-    }, [tracks, trackSymbols, visibleTrackIds, zoom, hoveredPoint, heightMode, symbolMode, zRange, trackColorConfig, getAnchorPosition]);
+    }, [tracks, trackSymbols, visibleTrackIds, zoom, hoveredPoint, heightMode, symbolMode, zRange, trackColorConfig, getAnchorPosition, tracksConfig]);
 
     // Selection is drawn as a horizontal cyan ring at the symbol's vertical
     // centre, so the selected symbol keeps its data-driven colour.
@@ -927,7 +980,7 @@ function MintarderRuhrtalbruecke() {
         if (!selectedPoint) return null;
         if (tracks[selectedPoint.trackId]?.status !== 'ready') return null;
 
-        const track = TRACKS.find((entry) => entry.id === selectedPoint.trackId);
+        const track = tracksConfig.find((entry) => entry.id === selectedPoint.trackId);
         if (!track) return null;
 
         // Match the rendered symbol: in arrow mode a non-near-zero point is the
@@ -953,12 +1006,13 @@ function MintarderRuhrtalbruecke() {
         zoom,
         getAnchorPosition,
         getSymbolCenterOffsetMeters,
+        tracksConfig,
     ]);
 
     // One legend per visible ready track, showing that track's effective
     // attribute, scale and fixed attribute domain.
     const legendTracks = useMemo(
-        () => TRACKS
+        () => tracksConfig
             .filter((track) => visibleTrackIds.has(track.id)
                 && tracks[track.id]?.status === 'ready')
             .map((track) => ({
@@ -966,7 +1020,7 @@ function MintarderRuhrtalbruecke() {
                 config: trackColorConfig[track.id],
                 points: tracks[track.id].features.length,
             })),
-        [tracks, visibleTrackIds, trackColorConfig]
+        [tracks, visibleTrackIds, trackColorConfig, tracksConfig]
     );
 
     // Per-track counts for the info card. Shape view reports the single shape
@@ -1082,6 +1136,60 @@ function MintarderRuhrtalbruecke() {
                     color: '#333',
                 }}
             >
+                {manifestStatus === 'loading' && (
+                    <div style={{ color: '#555', padding: '4px 0' }}>
+                        Loading track manifest…
+                    </div>
+                )}
+
+                {manifestStatus === 'error' && (
+                    <div
+                        style={{
+                            border: '1px solid #a00000',
+                            borderRadius: 4,
+                            padding: '6px 8px',
+                            background: '#fff5f5',
+                            color: '#a00000',
+                            lineHeight: 1.45,
+                        }}
+                    >
+                        <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                            Track manifest unavailable
+                        </div>
+                        <div style={{ wordBreak: 'break-all' }}>{MANIFEST_URL}</div>
+                        <div>{manifestError}</div>
+                        {isAccessError(manifestError) && (
+                            <div style={{ marginTop: 4 }}>
+                                The URL may open in a browser tab and still fail
+                                here: that is not a CORS request. Make
+                                tracks_files.json and the individual track files
+                                publicly readable and CORS-enabled, then reload
+                                this page.
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {manifestWarnings.length > 0 && (
+                    <div
+                        style={{
+                            border: '1px solid #d9a300',
+                            borderRadius: 4,
+                            padding: '6px 8px',
+                            background: '#fffbe6',
+                            color: '#7a5a00',
+                            lineHeight: 1.45,
+                        }}
+                    >
+                        <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                            Track manifest warnings
+                        </div>
+                        {manifestWarnings.map((warning, index) => (
+                            <div key={`${index}-${warning}`}>{warning}</div>
+                        ))}
+                    </div>
+                )}
+
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <label
                         htmlFor="mintarder-height-mode"
@@ -1138,6 +1246,13 @@ function MintarderRuhrtalbruecke() {
                     </div>
                 </div>
 
+                {symbolMode === 'arrows' && arrowHiddenTrackIds.length > 0 && (
+                    <div style={{ color: '#7a5a00', lineHeight: 1.45 }}>
+                        Not shown in Arrows + circles:{' '}
+                        {arrowHiddenTrackIds.join(', ')} (no A/D orbit suffix).
+                    </div>
+                )}
+
                 <div
                     id="mintarder-tracks-label"
                     style={{ fontSize: 11, color: '#555', fontWeight: 600 }}
@@ -1145,13 +1260,16 @@ function MintarderRuhrtalbruecke() {
                     Tracks
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {TRACKS.map((track) => (
+                    {tracksConfig.map((track) => (
                         <TrackColorSection
                             key={track.id}
                             track={track}
                             enabled={visibleTrackIds.has(track.id)}
                             state={tracks[track.id]}
-                            settings={trackColorSettings[track.id]}
+                            settings={trackColorSettings[track.id] ?? {
+                                attribute: 'VEL_AVG',
+                                scaleId: COLOR_ATTRIBUTE_BY_KEY.VEL_AVG.defaultScaleId,
+                            }}
                             colorConfig={trackColorConfig[track.id]}
                             onToggle={handleToggleTrack}
                             onAttributeChange={handleTrackAttributeChange}
@@ -1467,7 +1585,7 @@ function MintarderRuhrtalbruecke() {
                         feature={selectedFeature}
                         trackLabel={selectedFeature.trackId}
                         onClose={() => setSelectedPoint(null)}
-                        classificationUrl={TRACKS.find(
+                        classificationUrl={tracksConfig.find(
                             (track) => track.id === selectedFeature.trackId
                         )?.classificationUrl}
                         reliabilityThreshold={reliabilityThreshold}

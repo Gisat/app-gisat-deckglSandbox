@@ -1,7 +1,11 @@
 import { COLOR_ATTRIBUTES } from './trackColorScales';
 import ScalePicker from './ScalePicker';
 
-const trackLabel = (track) => `${track.id} ${track.orbit === 'A' ? '↑' : '↓'}`;
+const trackLabel = (track) => {
+  if (track.orbit === 'A') return `${track.id} ↑`;
+  if (track.orbit === 'D') return `${track.id} ↓`;
+  return track.id;
+};
 
 // Small monochrome cue for the shape drawn by the active Track shapes view.
 // It inherits the text colour, so failed tracks still read red.
@@ -36,6 +40,19 @@ function TrackSymbolIcon({ shape }) {
         <>
           <path d="M6 1.6 2.2 9.2M6 1.6l3.8 7.6" />
           <ellipse cx="6" cy="9.2" rx="3.8" ry="1.2" />
+        </>
+      )}
+      {shape === 'cylinder' && (
+        <>
+          <path d="M2.2 2.8v6.4M9.8 2.8v6.4" />
+          <ellipse cx="6" cy="2.8" rx="3.8" ry="1.2" />
+          <ellipse cx="6" cy="9.2" rx="3.8" ry="1.2" />
+        </>
+      )}
+      {shape === 'icosphere' && (
+        <>
+          <circle cx="6" cy="6" r="4" />
+          <path d="M2.4 3.6 6 5.8l3.6-2.2M6 5.8v4.1M2.4 3.6 6 1.9l3.6 1.7" />
         </>
       )}
     </svg>
@@ -90,8 +107,8 @@ export default function TrackColorSection({
     >
       <label
         title={hasFailed
-          ? `${track.id} (${track.direction}) failed to load: ${state.error} Click to retry.`
-          : `${track.id} (${track.direction}, ${track.symbolLabel})`}
+          ? `${track.id} (${track.symbolLabel}) failed to load: ${state.error} Click to retry.`
+          : `${track.id} (${track.symbolLabel})`}
         style={{
           display: 'flex',
           alignItems: 'center',
