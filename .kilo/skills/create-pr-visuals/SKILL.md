@@ -62,16 +62,16 @@ Alt text must say what the reviewer should look at — not "screenshot".
 
 The branch must be pushed before a new PR can be opened. Check with `git rev-parse --abbrev-ref --symbolic-full-name @{u}`; if it fails, run `git push -u origin HEAD`. Without an upstream, a non-interactive `gh pr create` fails instead of prompting.
 
-Run from `$OUT` (use that directory as the command's working directory):
+Run from the repository root and pass absolute paths — `gh` needs a git repository, and `$OUT` lives outside it:
 
 ```bash
-gh pr create --base main --body-file body.md --attach ./after.png#After
+gh pr create --base main --body-file "$OUT/body.md" --attach "$OUT/after.png"
 ```
 
 For an existing PR:
 
 ```bash
-gh pr edit <number> --body-file body.md --attach ./after.png#After
+gh pr edit <number> --body-file "$OUT/body.md" --attach "$OUT/after.png"
 ```
 
 `gh` uploads the PNG to GitHub and rewrites `./after.png` in the body to the hosted URL. If the body has no reference to the file, `gh` appends it instead — keep the reference so the image stays in the `## Visuals` table.
