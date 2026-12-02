@@ -21,6 +21,16 @@ The screenshots are uploaded to GitHub as PR attachments. Nothing is committed, 
 - If a target does not exist on `origin/main` (new route or new view), skip its before frame and say why.
 - If the user names several targets, take one before/after pair per target; do not invent extras.
 
+## Examples
+
+- **Before + after (default):** `Create a PR to main with before/after screenshots of /metro-d-dem.`
+- **After only:** `Create a PR to main with only after screenshots of /d8-filter.`
+- **Several maps:** `Create a PR to main with before/after for /metro-d-dem and /d8-filter.`
+- **Existing PR:** `Update PR 61 with before/after for /nepal.`
+- **No visuals:** `Create a PR to main.` — the skill does not load.
+
+Name the route explicitly when the change spans shared code; otherwise the route is inferred from the diff and the skill asks once if it is ambiguous.
+
 ## 1. State the plan first
 
 Before doing anything, print one line:
@@ -65,11 +75,18 @@ The script reuses a dev server already running on port 5173 (VS Code, terminal �
 
 ## 4. Write the PR body
 
-Write `$OUT/body.md` with your file-write tool — do not use shell redirection, because `>` is blocked in this repo. The file must sit next to the image so relative paths resolve.
+Write `$OUT/body.md` with your file-write tool — do not use shell redirection, because `>` is blocked in this repo. The file must sit next to the images so relative paths resolve.
+
+Start with a short summary derived from the diff (`git diff origin/main...HEAD --stat` and the commits): two to four bullets, no restating the code.
 
 Default before/after:
 
 ```markdown
+## Summary
+
+- <what changed and why>
+- <user-visible effect>
+
 ## Visuals
 
 | Before | After |
@@ -77,9 +94,13 @@ Default before/after:
 | ![Before: <what changed>](./before.png) | ![After: <what changed now>](./after.png) |
 ```
 
-For after-only:
+For after-only, keep the summary and drop the before column:
 
 ```markdown
+## Summary
+
+- <what changed and why>
+
 ## Visuals
 
 | After |
@@ -99,7 +120,7 @@ Run from the repository root and pass absolute paths — `gh` needs a git reposi
 gh pr create --base main --body-file "$OUT/body.md" --attach "$OUT/before.png" --attach "$OUT/after.png"
 ```
 
-For an existing PR:
+For an existing PR, do not replace its whole description. Fetch the current body (`gh pr view <number> --json body --jq .body`), replace or append the `## Visuals` block, write the merged body to `$OUT/body.md`, then:
 
 ```bash
 gh pr edit <number> --body-file "$OUT/body.md" --attach "$OUT/before.png" --attach "$OUT/after.png"
