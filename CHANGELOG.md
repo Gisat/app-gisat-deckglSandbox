@@ -1,3 +1,9 @@
+## [1.31.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.0...v1.31.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** patch Dependabot advisories ([ae64c6f](https://github.com/Gisat/app-gisat-deckglSandbox/commit/ae64c6fd2cdb15a6d7693322f7bb49ac22ef09c2)), closes [#94](https://github.com/Gisat/app-gisat-deckglSandbox/issues/94) [96-#101](https://github.com/Gisat/96-/issues/101) [#103](https://github.com/Gisat/app-gisat-deckglSandbox/issues/103)
+
 ## [1.31.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.30.0...v1.31.0) (2026-12-02)
 
 ### Features
