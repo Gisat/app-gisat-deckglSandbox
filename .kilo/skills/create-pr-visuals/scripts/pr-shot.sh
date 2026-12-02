@@ -4,7 +4,7 @@ set -euo pipefail
 ROUTE="${1:?usage: pr-shot.sh <route> <out.png> [waitSelector] [waitMs]}"
 OUT="${2:?usage: pr-shot.sh <route> <out.png> [waitSelector] [waitMs]}"
 WAIT_SELECTOR="${3:-canvas}"
-WAIT_MS="${4:-4000}"
+WAIT_MS="${4:-2000}"
 
 PRIMARY_PORT="${PR_SHOT_PORT:-5173}"
 FALLBACK_PORT="${PR_SHOT_FALLBACK_PORT:-5199}"

@@ -38,11 +38,11 @@ OUT="/tmp/pr-visuals/$BRANCH"
 bash .kilo/skills/create-pr-visuals/scripts/pr-shot.sh <route> "$OUT/after.png"
 ```
 
-The script reuses a dev server already running on port 5173 (VS Code, terminal — whichever) and never stops it. If that server returns a broken page — typically a stale dependency cache after `npm install` — it retries once on a temporary server on port 5199 and tells you to restart yours. Temporary servers are always shut down. It prints JSON with the output path, canvas size, and page errors.
+The script reuses a dev server already running on port 5173 (VS Code, terminal — whichever) and never stops it. If that server returns a broken page — typically a stale dependency cache after `npm install` — it retries once on a temporary server on port 5199 and tells you to restart yours. Temporary servers are always shut down. It waits for the canvas, then until network requests have been quiet for 2 s (up to 30 s), then a short settle delay, and prints JSON with the output path, canvas size, and page errors.
 
 - If the script exits non-zero, or reports no canvas, stop and report the error. Do not attach a screenshot that may be blank.
 - If the image looks blank or half-loaded, retry once with `PR_SHOT_GL=headed` (a visible browser window renders WebGL on the GPU). Do not loop more than twice.
-- Pass a different wait selector or settle time as the 3rd/4th arguments when a route needs it, e.g. `"$OUT/after.png" "[data-ready]" 6000`.
+- Pass a different wait selector or settle time as the 3rd/4th arguments when a route needs it, e.g. `"$OUT/after.png" "[data-ready]" 6000`. Raise the 4th argument for heavy terrain that keeps streaming after network idle.
 
 ## 4. Write the PR body
 
