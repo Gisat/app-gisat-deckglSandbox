@@ -1,3 +1,15 @@
+## [1.31.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.30.0...v1.31.0) (2026-12-02)
+
+### Features
+
+* **pr-visuals:** add screenshot skill for pull requests ([4eb2fd7](https://github.com/Gisat/app-gisat-deckglSandbox/commit/4eb2fd7c43e5e485d611343c7c976ad447d91648))
+* **pr-visuals:** default to before/after and clean up temp files ([8baade3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/8baade3ebf267caae87687f02a8f9484db506d2b))
+
+### Bug Fixes
+
+* **pr-visuals:** run gh from repo root with absolute media paths ([7856262](https://github.com/Gisat/app-gisat-deckglSandbox/commit/7856262bee87dc8e1edb4cc667b920c85660bcf4))
+* **pr-visuals:** wait for network quiet before capturing ([e3c38e5](https://github.com/Gisat/app-gisat-deckglSandbox/commit/e3c38e5d599a0110ecf4df8abc3b279105fbac1e))
+
 ## [1.30.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.29.0...v1.30.0) (2026-11-30)
 
 ### Features
