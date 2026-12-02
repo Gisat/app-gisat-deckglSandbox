@@ -11,6 +11,7 @@ function AppContent() {
         '3DFLUS CCN': false,
         '3DFLUS': false,
         'GeoParquet': false,
+        'InSAR Bridges': false,
         'Other': false,
         'GDA Water': false,
         'TiTiler DEMO': false,
@@ -36,7 +37,7 @@ function AppContent() {
     }, {});
 
     // Define group order
-    const groupOrder = ['ČEPS', '3DFLUS CCN', 'GDA Water', '3DFLUS', 'GeoParquet', 'TiTiler DEMO', '3d Terrain', 'Other'];
+    const groupOrder = ['ČEPS', '3DFLUS CCN', 'GDA Water', '3DFLUS', 'GeoParquet', 'TiTiler DEMO', '3d Terrain', 'InSAR Bridges', 'Other'];
     const sortedGroups = groupOrder.filter(g => g in groupedMaps);
 
     // Auto-expand group when path changes
