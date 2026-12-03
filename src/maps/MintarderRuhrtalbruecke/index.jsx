@@ -37,6 +37,15 @@ import { DEFAULT_OFFSET_FACTOR, fetchTrackWavelength } from './trackMetadata';
 import { MANIFEST_URL, loadTracksManifest } from './tracksManifest';
 import TimelineChart from './TimelineChart';
 import { buildSelectionRingLayer } from './selectionRing';
+import {
+    AOI_GEOJSON_URL,
+    PROFILE_GEOJSON_URL,
+    buildAoiExtrusionLayer,
+    buildAoiLayer,
+    buildProfileLayer,
+    loadAoiRings,
+    loadProfilePaths,
+} from './pilotOverlays';
 
 // Values below are copied from the asset sidecar
 // build/mintarder_ruhrtalbruecke.json (see 3DFLUS CCN/Mintarder Ruhrtalbrucke).
@@ -323,6 +332,34 @@ function describeLoadError(track, error) {
         : base;
 }
 
+// Compact inline warning for one pilot overlay. Same red block as the manifest
+// error, kept small so a missing GeoJSON never takes over the panel.
+function OverlayError({ id, url, error }) {
+    return (
+        <div
+            id={id}
+            style={{
+                marginTop: 4,
+                border: '1px solid #a00000',
+                borderRadius: 4,
+                padding: '4px 6px',
+                background: '#fff5f5',
+                color: '#a00000',
+                lineHeight: 1.45,
+            }}
+        >
+            <div style={{ wordBreak: 'break-all' }}>{url}</div>
+            <div>{error}</div>
+            {isAccessError(error) && (
+                <div style={{ marginTop: 4 }}>
+                    Make this GeoJSON publicly readable and CORS-enabled, then
+                    reload this page.
+                </div>
+            )}
+        </div>
+    );
+}
+
 function MintarderRuhrtalbruecke() {
     const { zRange, onZRangeUpdate } = useTerrainZRange();
     // The manifest is fetched once per mount. Until it resolves there is no
@@ -376,6 +413,19 @@ function MintarderRuhrtalbruecke() {
     const [minusOffsetFactor, setMinusOffsetFactor] = useState(
         String(DEFAULT_OFFSET_FACTOR)
     );
+    // Pilot overlays are display-only and independent of the InSAR tracks:
+    // both are on by default and can be toggled without touching the layers.
+    const [aoiVisible, setAoiVisible] = useState(true);
+    const [profileVisible, setProfileVisible] = useState(true);
+    // The AOI can be shown as a soft translucent prism to spot points that
+    // fall inside the footprint; off by default.
+    const [aoiExtruded, setAoiExtruded] = useState(false);
+    const [aoi, setAoi] = useState({ status: 'loading', rings: [], error: null });
+    const [profile, setProfile] = useState({
+        status: 'loading',
+        paths: [],
+        error: null,
+    });
 
     // Fetch the manifest once on mount. A failure is manifest-level: no tracks
     // are substituted, and the panel explains how to fix access.
@@ -410,6 +460,40 @@ function MintarderRuhrtalbruecke() {
         return () => {
             cancelled = true;
         };
+    }, []);
+
+    // Load the two pilot overlays in parallel once. They are separate from the
+    // manifest flow above so one failing GeoJSON cannot block the other, and
+    // unmount aborts are not reported as errors.
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        loadAoiRings(signal)
+            .then((rings) => {
+                if (signal.aborted) return;
+                setAoi({ status: 'ready', rings, error: null });
+            })
+            .catch((error) => {
+                if (signal.aborted || error?.name === 'AbortError') return;
+                setAoi({ status: 'error', rings: [], error: errorMessage(error) });
+            });
+
+        loadProfilePaths(signal)
+            .then((paths) => {
+                if (signal.aborted) return;
+                setProfile({ status: 'ready', paths, error: null });
+            })
+            .catch((error) => {
+                if (signal.aborted || error?.name === 'AbortError') return;
+                setProfile({
+                    status: 'error',
+                    paths: [],
+                    error: errorMessage(error),
+                });
+            });
+
+        return () => controller.abort();
     }, []);
 
     // Load one track once and cache its features; re-enabling a ready track is
@@ -1009,6 +1093,27 @@ function MintarderRuhrtalbruecke() {
         tracksConfig,
     ]);
 
+    // Pilot overlays. Both follow the terrain so the profile line stays on the
+    // AOI centreline in the pitched view; the profile is depth-tested so the
+    // bridge geometry occludes it like any other ground feature.
+    const aoiLayer = useMemo(() => (
+        aoiVisible && aoi.status === 'ready' && aoi.rings.length > 0
+            ? buildAoiLayer(aoi.rings, zRange)
+            : null
+    ), [aoiVisible, aoi, zRange]);
+
+    const profileLayer = useMemo(() => (
+        profileVisible && profile.status === 'ready' && profile.paths.length > 0
+            ? buildProfileLayer(profile.paths, zRange)
+            : null
+    ), [profileVisible, profile, zRange]);
+
+    const aoiExtrusionLayer = useMemo(() => (
+        aoiVisible && aoiExtruded && aoi.status === 'ready' && aoi.rings.length > 0
+            ? buildAoiExtrusionLayer(aoi.rings, zRange)
+            : null
+    ), [aoiVisible, aoiExtruded, aoi, zRange]);
+
     // One legend per visible ready track, showing that track's effective
     // attribute, scale and fixed attribute domain.
     const legendTracks = useMemo(
@@ -1048,20 +1153,30 @@ function MintarderRuhrtalbruecke() {
             terrainLayer,
             baseMapLayer,
             reliefGlazeLayer,
+            // AOI sits on the terrain, below points and bridge.
+            ...(aoiLayer ? [aoiLayer] : []),
             // Points first, bridge last: a faded bridge blends over the
             // symbols behind it, so they read as under the model instead of
             // on top of it. Opaque points still depth-cull the bridge.
             ...pointSymbolLayers,
             ...(selectionRingLayer ? [selectionRingLayer] : []),
             ...bridgeLayers,
+            // After the opaque scene: depth testing then tints only what is
+            // behind the translucent walls, so containment reads correctly.
+            ...(aoiExtrusionLayer ? [aoiExtrusionLayer] : []),
+            // Profile line last: always-on-top annotation over terrain/bridge.
+            ...(profileLayer ? [profileLayer] : []),
         ],
         [
             terrainLayer,
             baseMapLayer,
             reliefGlazeLayer,
+            aoiLayer,
+            aoiExtrusionLayer,
             bridgeLayers,
             pointSymbolLayers,
             selectionRingLayer,
+            profileLayer,
         ]
     );
 
@@ -1314,6 +1429,95 @@ function MintarderRuhrtalbruecke() {
                         onChange={(event) => setBridgeOpacity(Number(event.target.value) / 100)}
                         style={{ width: '100%', cursor: 'pointer', margin: 0 }}
                     />
+
+                    <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                            id="mintarder-aoi-toggle"
+                            type="checkbox"
+                            checked={aoiVisible}
+                            onChange={(event) => setAoiVisible(event.target.checked)}
+                            aria-describedby={aoi.status === 'error'
+                                ? 'mintarder-aoi-error'
+                                : undefined}
+                        />
+                        <label
+                            htmlFor="mintarder-aoi-toggle"
+                            style={{ fontSize: 11, color: '#555' }}
+                        >
+                            Study area
+                        </label>
+                        <span
+                            aria-hidden="true"
+                            style={{
+                                width: 14,
+                                height: 2,
+                                background: '#0066cc',
+                                borderRadius: 1,
+                            }}
+                        />
+                        <span
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6,
+                            }}
+                        >
+                            <input
+                                id="mintarder-aoi-extrude"
+                                type="checkbox"
+                                checked={aoiExtruded}
+                                onChange={(event) => setAoiExtruded(event.target.checked)}
+                                disabled={!aoiVisible}
+                            />
+                            <label
+                                htmlFor="mintarder-aoi-extrude"
+                                style={{ fontSize: 11, color: aoiVisible ? '#555' : '#aaa' }}
+                            >
+                                Extrude
+                            </label>
+                        </span>
+                    </div>
+                    {aoi.status === 'error' && (
+                        <OverlayError
+                            id="mintarder-aoi-error"
+                            url={AOI_GEOJSON_URL}
+                            error={aoi.error}
+                        />
+                    )}
+
+                    <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                            id="mintarder-profile-toggle"
+                            type="checkbox"
+                            checked={profileVisible}
+                            onChange={(event) => setProfileVisible(event.target.checked)}
+                            aria-describedby={profile.status === 'error'
+                                ? 'mintarder-profile-error'
+                                : undefined}
+                        />
+                        <label
+                            htmlFor="mintarder-profile-toggle"
+                            style={{ fontSize: 11, color: '#555' }}
+                        >
+                            Profile line
+                        </label>
+                        <span
+                            aria-hidden="true"
+                            style={{
+                                width: 14,
+                                height: 2,
+                                background: '#e67800',
+                                borderRadius: 1,
+                            }}
+                        />
+                    </div>
+                    {profile.status === 'error' && (
+                        <OverlayError
+                            id="mintarder-profile-error"
+                            url={PROFILE_GEOJSON_URL}
+                            error={profile.error}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -1535,6 +1739,11 @@ function MintarderRuhrtalbruecke() {
                     draws one dark line per final-class interval from
                     (date_start, offset_start) to (date_stop, offset_stop), above the
                     dots.
+                </div>
+                <div>
+                    Study area: pilot AOI outline (optionally extruded as a
+                    translucent volume) and InSAR profile axis (display-only);
+                    both toggleable in the left panel.
                 </div>
                 <div>
                     Alignment/anchor data:{' '}
