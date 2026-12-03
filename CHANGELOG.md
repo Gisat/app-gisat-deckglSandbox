@@ -1,3 +1,9 @@
+## [1.33.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.32.0...v1.33.0) (2026-12-03)
+
+### Features
+
+* **mintarder:** add toggleable pilot AOI and profile-line overlays ([951e5d9](https://github.com/Gisat/app-gisat-deckglSandbox/commit/951e5d97de90d5fd9f90a79c875d2aece80fe265))
+
 ## [1.32.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.1...v1.32.0) (2026-12-02)
 
 ### Features
