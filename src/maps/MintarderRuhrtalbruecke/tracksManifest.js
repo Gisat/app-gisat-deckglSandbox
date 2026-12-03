@@ -13,20 +13,15 @@
 
 import { LOS_TRACK_SYMBOL_SHAPES } from '../../layers/factory/losTrackSymbolShapes';
 
-// Temporary CORS-enabled mirror of the pilot data. The manifest still contains
-// processing-host paths such as /mnt/insar_archive/Insar4AIT/PILOT_kart/..., so
-// that mount prefix maps onto the mirror root (which drops Insar4AIT).
-//
-// Original CloudFerro endpoint, to restore once it serves CORS headers:
-//   MANIFEST_URL        = 'https://s3.waw4-1.cloudferro.com/archive/Insar4AIT/PILOT_kart/tracks_files.json'
-//   PUBLIC_ARCHIVE_ROOT = 'https://s3.waw4-1.cloudferro.com/archive/'
-//   MOUNTED_ARCHIVE_ROOT = '/mnt/insar_archive/'
+// Authoritative CORS-enabled source: CloudFerro `tser` S3 bucket. The manifest
+// contains processing-host paths such as /mnt/insar_archive/Insar4AIT/..., and
+// the bucket keeps the Insar4AIT segment, so only the mount root is swapped.
 export const MANIFEST_URL =
-  'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/temp_insar/PILOT_kart/tracks_files.json';
+  'https://s3.waw4-1.cloudferro.com/tser/Insar4AIT/PILOT_kart/tracks_files.json';
 
 export const PUBLIC_ARCHIVE_ROOT =
-  'https://eu-central-1.linodeobjects.com/gisat-data/3DFlus_GST-22/app-gisat-deckglSandbox/temp_insar/';
-export const MOUNTED_ARCHIVE_ROOT = '/mnt/insar_archive/Insar4AIT/';
+  'https://s3.waw4-1.cloudferro.com/tser/';
+export const MOUNTED_ARCHIVE_ROOT = '/mnt/insar_archive/';
 
 // Shapes are assigned by manifest order and cycle after the fifth track, so the
 // list order alone controls the visual identity of every track. The list is

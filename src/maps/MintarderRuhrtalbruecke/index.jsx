@@ -240,7 +240,7 @@ function buildPointFeatures(table, track) {
         VEL_AVG: vectorForAny(table, ['VEL_AVG', 'vel_avg']),
         VEL_REL: vectorForAny(table, ['VEL_REL', 'vel_rel']),
         VEL_LAST: vectorForAny(table, ['VEL_LAST', 'vel_last']),
-        K_TEMP: vectorForAny(table, ['K_TEMP', 'k_temp']),
+        K_TEMP: vectorForAny(table, ['K_TEMP', 'k_temp', 'KTEMP', 'ktemp']),
         REL_LEN: vectorFor(table, 'REL_LEN'),
         VEL_SD: vectorFor(table, 'VEL_SD'),
         H: vectorForAny(table, ['H', 'h']),
