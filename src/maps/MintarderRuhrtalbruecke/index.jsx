@@ -1732,20 +1732,20 @@ function MintarderRuhrtalbruecke() {
                         zIndex: 11,
                         width: 430,
                         maxWidth: 'min(430px, calc(100vw - 24px))',
-                        maxHeight: 'min(620px, calc(100vh - 96px))',
+                        maxHeight: 'calc(100vh - 340px)',
                         overflowY: 'auto',
-                        padding: '12px 14px',
+                        padding: '10px 14px',
                         borderRadius: 8,
                         border: '1px solid #d3d3d3',
                         background: 'rgba(255, 255, 255, 0.97)',
                         boxShadow: '0 6px 20px rgba(0, 0, 0, 0.22)',
                         fontFamily: 'system-ui, sans-serif',
                         fontSize: 12,
-                        lineHeight: 1.5,
+                        lineHeight: 1.45,
                         color: '#333',
                     }}
                 >
-                    <div style={{ marginBottom: 10 }}>
+                    <div style={{ marginBottom: 8 }}>
                         <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>
                             Mintarder Ruhrtalbrücke
                         </div>
@@ -1754,7 +1754,7 @@ function MintarderRuhrtalbruecke() {
                         </div>
                     </div>
 
-                    <div style={{ marginBottom: 12 }}>
+                    <div style={{ marginBottom: 10 }}>
                         <div style={INFO_SECTION_TITLE_STYLE}>
                             InSAR tracks · {trackSummaries.length} available
                         </div>
@@ -1763,8 +1763,8 @@ function MintarderRuhrtalbruecke() {
                                 <div
                                     key={summary.id}
                                     style={{
-                                        paddingTop: index > 0 ? 8 : 0,
-                                        marginTop: index > 0 ? 8 : 0,
+                                        paddingTop: index > 0 ? 6 : 0,
+                                        marginTop: index > 0 ? 6 : 0,
                                         borderTop: index > 0 ? '1px solid #eee' : 'none',
                                     }}
                                 >
