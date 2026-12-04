@@ -1,3 +1,9 @@
+## [1.34.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.0...v1.34.1) (2026-12-04)
+
+### Bug Fixes
+
+* **deps:** remediate cross-spawn, ws and react-router Dependabot alerts ([955d060](https://github.com/Gisat/app-gisat-deckglSandbox/commit/955d060883b0e5294dba33741c3d3290dd3ddefb))
+
 ## [1.34.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.33.0...v1.34.0) (2026-12-04)
 
 ### Features
