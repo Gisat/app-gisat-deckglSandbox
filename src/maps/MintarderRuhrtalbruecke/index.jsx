@@ -86,6 +86,31 @@ const ATTRIBUTION_LINK_STYLE = {
     pointerEvents: 'auto',
 };
 
+const INFO_SECTION_TITLE_STYLE = {
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+    color: '#666',
+    marginBottom: 4,
+    borderBottom: '1px solid #e5e5e5',
+    paddingBottom: 3,
+};
+
+const INFO_FILE_LABEL_STYLE = {
+    color: '#888',
+    fontSize: 9.5,
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+};
+
+const INFO_FILE_VALUE_STYLE = {
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontSize: 10.5,
+    color: '#333',
+    wordBreak: 'break-all',
+};
+
 const INITIAL_VIEW_STATE = {
     longitude: DECK_MIDPOINT[0],
     latitude: DECK_MIDPOINT[1],
@@ -121,6 +146,16 @@ const trackLabel = (track) => {
     if (track.orbit === 'A') return `${track.id} ↑`;
     if (track.orbit === 'D') return `${track.id} ↓`;
     return track.id;
+};
+
+const fileNameFromUrl = (url) => {
+    try {
+        const pathname = new URL(url, 'https://placeholder.invalid/').pathname;
+        const name = pathname.split('/').filter(Boolean).pop();
+        return name ? decodeURIComponent(name) : String(url ?? '');
+    } catch {
+        return String(url ?? '');
+    }
 };
 
 // Shared access-failure detector. A direct browser tab is not a CORS request,
@@ -240,7 +275,7 @@ function buildPointFeatures(table, track) {
         VEL_AVG: vectorForAny(table, ['VEL_AVG', 'vel_avg']),
         VEL_REL: vectorForAny(table, ['VEL_REL', 'vel_rel']),
         VEL_LAST: vectorForAny(table, ['VEL_LAST', 'vel_last']),
-        K_TEMP: vectorForAny(table, ['K_TEMP', 'k_temp']),
+        K_TEMP: vectorForAny(table, ['K_TEMP', 'k_temp', 'KTEMP', 'ktemp']),
         REL_LEN: vectorFor(table, 'REL_LEN'),
         VEL_SD: vectorFor(table, 'VEL_SD'),
         H: vectorForAny(table, ['H', 'h']),
@@ -615,7 +650,6 @@ function MintarderRuhrtalbruecke() {
     }, []);
 
     const visibleTracks = tracksConfig.filter((track) => visibleTrackIds.has(track.id));
-    const readyTracks = visibleTracks.filter((track) => tracks[track.id]?.status === 'ready');
     const failedTracks = visibleTracks.filter((track) => tracks[track.id]?.status === 'error');
     const loadingTracks = visibleTracks.filter(
         (track) => !tracks[track.id] || tracks[track.id].status === 'loading'
@@ -1128,24 +1162,32 @@ function MintarderRuhrtalbruecke() {
         [tracks, visibleTrackIds, trackColorConfig, tracksConfig]
     );
 
-    // Per-track counts for the info card. Shape view reports the single shape
-    // used by the track; arrow view keeps the sphere/arrow split counts.
-    const readyTrackSummaries = useMemo(
-        () => readyTracks.map((track) => (
-            symbolMode === 'shapes'
-                ? {
-                    id: track.id,
-                    points: tracks[track.id].features.length,
-                    symbolLabel: track.symbolLabel,
-                }
-                : {
-                    id: track.id,
-                    points: tracks[track.id].features.length,
-                    spheres: trackSymbols[track.id]?.spheres.length ?? 0,
-                    arrows: trackSymbols[track.id]?.arrows.length ?? 0,
-                }
-        )),
-        [readyTracks, tracks, trackSymbols, symbolMode]
+    // Every manifest track is listed in the info card, whether or not it has
+    // been enabled yet. Counts and wavelength appear once the track is ready.
+    const trackSummaries = useMemo(
+        () => tracksConfig.map((track) => {
+            const state = tracks[track.id];
+            const isReady = state?.status === 'ready';
+            const isArrowView = symbolMode === 'arrows';
+            return {
+                id: track.id,
+                label: trackLabel(track),
+                status: state?.status ?? 'idle',
+                points: isReady ? state.features.length : null,
+                spheres: isReady && isArrowView
+                    ? (trackSymbols[track.id]?.spheres.length ?? 0)
+                    : null,
+                arrows: isReady && isArrowView
+                    ? (trackSymbols[track.id]?.arrows.length ?? 0)
+                    : null,
+                symbolLabel: track.symbolLabel,
+                wavelength: isReady ? state.wavelength : null,
+                parquetFile: fileNameFromUrl(track.url),
+                metadataFile: fileNameFromUrl(track.metadataUrl),
+                classificationFile: fileNameFromUrl(track.classificationUrl),
+            };
+        }),
+        [tracksConfig, tracks, trackSymbols, symbolMode]
     );
 
     const layers = useMemo(
@@ -1681,100 +1723,128 @@ function MintarderRuhrtalbruecke() {
             {infoOpen && (
                 <div
                     id="mintarder-map-info"
+                    role="region"
+                    aria-label="Map information"
                     style={{
                         position: 'absolute',
                         bottom: 44,
                         left: 8,
                         zIndex: 11,
-                        maxWidth: 560,
-                        padding: '4px 7px',
-                        borderRadius: 3,
-                        background: 'rgba(255, 255, 255, 0.92)',
+                        width: 430,
+                        maxWidth: 'min(430px, calc(100vw - 24px))',
+                        maxHeight: 'calc(100vh - 340px)',
+                        overflowY: 'auto',
+                        padding: '10px 14px',
+                        borderRadius: 8,
+                        border: '1px solid #d3d3d3',
+                        background: 'rgba(255, 255, 255, 0.97)',
+                        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.22)',
                         fontFamily: 'system-ui, sans-serif',
-                        fontSize: 10,
+                        fontSize: 12,
                         lineHeight: 1.45,
                         color: '#333',
-                        pointerEvents: 'none',
                     }}
                 >
-                <div>
-                    Mintarder Ruhrtalbrücke (as-built 1966, A52): 1,830 m · R 3,000 m arc · 27.5 m wide ·
-                    18 piers · 126 m main span · 65 m max deck. Simplified LOD mesh (8,684 triangles),
-                    not an engineering record.
-                </div>
-                <div>
-                    Terrain: local Mintander DEM COG; the Carto basemap is draped on the
-                    mesh with an on-the-fly Swiss relief glaze, and the bridge is offset
-                    to the sampled ground.
-                </div>
-                <div>
-                    InSAR:{' '}
-                    {readyTrackSummaries.length === 0
-                        ? 'no tracks loaded'
-                        : readyTrackSummaries.map((summary, index) => (
-                            <span key={summary.id}>
-                                {index > 0 ? ', ' : ''}
-                                {symbolMode === 'shapes'
-                                    ? `${summary.id} (${summary.points.toLocaleString()} pts, ${summary.symbolLabel})`
-                                    : `${summary.id} (${summary.points.toLocaleString()} pts: ${summary.spheres.toLocaleString()} spheres, ${summary.arrows.toLocaleString()} arrows)`}
-                            </span>
-                        ))}
-                    {' '}
-                    {symbolMode === 'shapes'
-                        ? '— one shape per track, coloured by its selected attribute, anchored at '
-                        : `— spheres for |VEL_AVG| ≤ ${NEAR_ZERO_VEL_AVG} mm/yr, 3D LOS arrows otherwise, anchored at `}
-                    {heightMode === 'h_ref' ? 'H_REF above the DEM' : 'absolute H'}.
-                    Each track is coloured independently by VEL_AVG, VEL_REL, VEL_LAST,
-                    K_TEMP, H, H_REF or COH using a legacy velocity ramp or a ColorBrewer
-                    diverging / sequential scale, chosen in the top-left Tracks section.
-                    Every attribute has one fixed domain shared by all tracks, so enabling
-                    another track never rescales the legend; VEL_AVG defaults to the
-                    descending legacy ramp. The arrow/sphere split and arrow heading still
-                    use VEL_AVG.
-                    Click a symbol for a cyan selection ring at its vertical centre and
-                    its d_* displacement series; each dot is coloured by the track
-                    final-class CSV reliability for that date
-                    (blue at or above the reliability threshold in the panel, grey
-                    below, black when the CSV has no interval for it). The chart also
-                    draws one dark line per final-class interval from
-                    (date_start, offset_start) to (date_stop, offset_stop), above the
-                    dots.
-                </div>
-                <div>
-                    Study area: pilot AOI outline (optionally extruded as a
-                    translucent volume) and InSAR profile axis (display-only);
-                    both toggleable in the left panel.
-                </div>
-                <div>
-                    Alignment/anchor data:{' '}
-                    <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        © OpenStreetMap contributors
-                    </a>
-                    ,{' '}
-                    <a href={ODBL_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        ODbL
-                    </a>
-                    . Documented dimensions:{' '}
-                    <a href={WIKIPEDIA_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        Wikipedia „Mintarder Ruhrtalbrücke”
-                    </a>
-                    ,{' '}
-                    <a href={WIKIPEDIA_LICENSE_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        CC BY-SA
-                    </a>
-                    .
-                </div>
-                <div>
-                    Basemap:{' '}
-                    <a href={CARTO_ATTRIBUTION_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        © CARTO
-                    </a>
-                    ,{' '}
-                    <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
-                        © OpenStreetMap contributors
-                    </a>
-                    .
-                </div>
+                    <div style={{ marginBottom: 8 }}>
+                        <div style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.25 }}>
+                            Mintarder Ruhrtalbrücke
+                        </div>
+                        <div style={{ fontSize: 11, color: '#666' }}>
+                            A52 · as-built 1966 · simplified LOD model
+                        </div>
+                    </div>
+
+                    <div style={{ marginBottom: 10 }}>
+                        <div style={INFO_SECTION_TITLE_STYLE}>
+                            InSAR tracks · {trackSummaries.length} available
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            {trackSummaries.map((summary, index) => (
+                                <div
+                                    key={summary.id}
+                                    style={{
+                                        paddingTop: index > 0 ? 6 : 0,
+                                        marginTop: index > 0 ? 6 : 0,
+                                        borderTop: index > 0 ? '1px solid #eee' : 'none',
+                                    }}
+                                >
+                                    <div style={{ fontWeight: 600 }}>{summary.label}</div>
+                                    <div
+                                        style={{
+                                            fontSize: 11,
+                                            color: summary.status === 'error' ? '#a00000' : '#555',
+                                            fontVariantNumeric: 'tabular-nums',
+                                        }}
+                                    >
+                                        {summary.points != null
+                                            ? `${summary.points.toLocaleString()} pts${summary.wavelength != null ? ` · λ ${summary.wavelength.toFixed(2)} mm` : ''}`
+                                            : summary.status === 'loading'
+                                                ? 'loading…'
+                                                : summary.status === 'error'
+                                                    ? 'failed'
+                                                    : 'not loaded'}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: '#555', marginBottom: 4 }}>
+                                        {summary.spheres != null
+                                            ? `${summary.spheres.toLocaleString()} spheres · ${summary.arrows.toLocaleString()} 3D arrows`
+                                            : symbolMode === 'shapes'
+                                                ? `one shape per track (${summary.symbolLabel})`
+                                                : 'spheres / 3D LOS arrows by VEL_AVG'}
+                                    </div>
+                                    <div
+                                        style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: '66px minmax(0, 1fr)',
+                                            gap: '2px 6px',
+                                        }}
+                                    >
+                                        <span style={INFO_FILE_LABEL_STYLE}>Parquet</span>
+                                        <span style={INFO_FILE_VALUE_STYLE}>{summary.parquetFile}</span>
+                                        <span style={INFO_FILE_LABEL_STYLE}>Metadata</span>
+                                        <span style={INFO_FILE_VALUE_STYLE}>{summary.metadataFile}</span>
+                                        <span style={INFO_FILE_LABEL_STYLE}>Class CSV</span>
+                                        <span style={INFO_FILE_VALUE_STYLE}>
+                                            {summary.classificationFile}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div
+                        style={{
+                            borderTop: '1px solid #e5e5e5',
+                            paddingTop: 8,
+                            fontSize: 10,
+                            color: '#666',
+                        }}
+                    >
+                        <div>
+                            Alignment/anchor:{' '}
+                            <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                © OpenStreetMap contributors
+                            </a>{', '}
+                            <a href={ODBL_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                ODbL
+                            </a>{'. Bridge dimensions: '}
+                            <a href={WIKIPEDIA_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                Wikipedia „Mintarder Ruhrtalbrücke”
+                            </a>{', '}
+                            <a href={WIKIPEDIA_LICENSE_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                CC BY-SA
+                            </a>{'.'}
+                        </div>
+                        <div style={{ marginTop: 2 }}>
+                            Basemap:{' '}
+                            <a href={CARTO_ATTRIBUTION_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                © CARTO
+                            </a>{', '}
+                            <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
+                                © OpenStreetMap contributors
+                            </a>{'.'}
+                        </div>
+                    </div>
                 </div>
             )}
 
