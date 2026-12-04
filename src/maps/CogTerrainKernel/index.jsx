@@ -178,19 +178,29 @@ function CogTerrainKernel() {
     }).catch(err => console.error('Compare CogTiles init error:', err));
   }, []);
 
-  // Track container size for proper pixel-based positioning
+  // Track container size for proper pixel-based positioning. The sidebar can
+  // collapse without a window resize, so observe the container itself; the
+  // compare pane and the divider must follow the live map width.
   useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return undefined;
+
     const updateSize = () => {
-      if (containerRef.current) {
-        setContainerSize({
-          width: containerRef.current.offsetWidth,
-          height: containerRef.current.offsetHeight,
-        });
-      }
+      setContainerSize({
+        width: element.offsetWidth,
+        height: element.offsetHeight,
+      });
     };
     updateSize();
-    window.addEventListener('resize', updateSize);
-    return () => window.removeEventListener('resize', updateSize);
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateSize);
+      return () => window.removeEventListener('resize', updateSize);
+    }
+
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
   // Update base CogTiles when mode changes
