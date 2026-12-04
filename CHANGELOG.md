@@ -1,3 +1,14 @@
+## [1.34.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.33.0...v1.34.0) (2026-12-04)
+
+### Features
+
+* **mintarder:** simplify map info panel and list track file names ([edab153](https://github.com/Gisat/app-gisat-deckglSandbox/commit/edab1539cdf5ef37828a2da1291a72812d3e47b4))
+
+### Bug Fixes
+
+* **mintarder:** keep info panel clear of track controls ([97620a9](https://github.com/Gisat/app-gisat-deckglSandbox/commit/97620a9adf5e1fda89f41bc9b1e42a31fba9fe0d))
+* **mintarder:** tighten info panel track layout ([b679433](https://github.com/Gisat/app-gisat-deckglSandbox/commit/b67943369eec10642743bc64c3a0fa2c0bacaeda))
+
 ## [1.33.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.32.0...v1.33.0) (2026-12-03)
 
 ### Features
