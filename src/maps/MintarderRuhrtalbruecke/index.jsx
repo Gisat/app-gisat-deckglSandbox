@@ -1768,30 +1768,21 @@ function MintarderRuhrtalbruecke() {
                                         borderTop: index > 0 ? '1px solid #eee' : 'none',
                                     }}
                                 >
+                                    <div style={{ fontWeight: 600 }}>{summary.label}</div>
                                     <div
                                         style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'baseline',
-                                            gap: 8,
+                                            fontSize: 11,
+                                            color: summary.status === 'error' ? '#a00000' : '#555',
+                                            fontVariantNumeric: 'tabular-nums',
                                         }}
                                     >
-                                        <span style={{ fontWeight: 600 }}>{summary.label}</span>
-                                        <span
-                                            style={{
-                                                fontSize: 11,
-                                                color: summary.status === 'error' ? '#a00000' : '#555',
-                                                fontVariantNumeric: 'tabular-nums',
-                                            }}
-                                        >
-                                            {summary.points != null
-                                                ? `${summary.points.toLocaleString()} pts${summary.wavelength != null ? ` · λ ${summary.wavelength.toFixed(2)} mm` : ''}`
-                                                : summary.status === 'loading'
-                                                    ? 'loading…'
-                                                    : summary.status === 'error'
-                                                        ? 'failed'
-                                                        : 'not loaded'}
-                                        </span>
+                                        {summary.points != null
+                                            ? `${summary.points.toLocaleString()} pts${summary.wavelength != null ? ` · λ ${summary.wavelength.toFixed(2)} mm` : ''}`
+                                            : summary.status === 'loading'
+                                                ? 'loading…'
+                                                : summary.status === 'error'
+                                                    ? 'failed'
+                                                    : 'not loaded'}
                                     </div>
                                     <div style={{ fontSize: 11, color: '#555', marginBottom: 4 }}>
                                         {summary.spheres != null
@@ -1803,7 +1794,7 @@ function MintarderRuhrtalbruecke() {
                                     <div
                                         style={{
                                             display: 'grid',
-                                            gridTemplateColumns: '58px minmax(0, 1fr)',
+                                            gridTemplateColumns: '66px minmax(0, 1fr)',
                                             gap: '2px 6px',
                                         }}
                                     >
@@ -1833,31 +1824,25 @@ function MintarderRuhrtalbruecke() {
                             Alignment/anchor:{' '}
                             <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 © OpenStreetMap contributors
-                            </a>
-                            ,{' '}
+                            </a>{', '}
                             <a href={ODBL_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 ODbL
-                            </a>
-                            . Bridge dimensions:{' '}
+                            </a>{'. Bridge dimensions: '}
                             <a href={WIKIPEDIA_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 Wikipedia „Mintarder Ruhrtalbrücke”
-                            </a>
-                            ,{' '}
+                            </a>{', '}
                             <a href={WIKIPEDIA_LICENSE_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 CC BY-SA
-                            </a>
-                            .
+                            </a>{'.'}
                         </div>
                         <div style={{ marginTop: 2 }}>
                             Basemap:{' '}
                             <a href={CARTO_ATTRIBUTION_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 © CARTO
-                            </a>
-                            ,{' '}
+                            </a>{', '}
                             <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noreferrer" style={ATTRIBUTION_LINK_STYLE}>
                                 © OpenStreetMap contributors
-                            </a>
-                            .
+                            </a>{'.'}
                         </div>
                     </div>
                 </div>
