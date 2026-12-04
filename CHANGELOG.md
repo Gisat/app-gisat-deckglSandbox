@@ -1,3 +1,9 @@
+## [1.34.2](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.1...v1.34.2) (2026-12-04)
+
+### Bug Fixes
+
+* **cog-kernel:** keep split divider centred when sidebar collapses ([30bb10a](https://github.com/Gisat/app-gisat-deckglSandbox/commit/30bb10ac8d221b5cabfe1ec277a5a71a6456de6f))
+
 ## [1.34.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.0...v1.34.1) (2026-12-04)
 
 ### Bug Fixes
