@@ -1,53 +1,55 @@
 # =============================================================================
 # Tileserver-RS demo — local-development stack.
 #
-# Runs the PREBUILT native tileserver-rs binary in a thin Debian 12 runtime. It
-# does NOT compile anything: tileserver-runtime/Dockerfile DOWNLOADS the runtime
-# (binary + shared libs + GDAL/PROJ data + CA bundle) from a versioned GitHub
-# release on the fork, verifies its sha256, and installs it.
+# Runs the OFFICIAL upstream release image. There is no custom build, no fork
+# release, and no build args: the image below is the multi-arch upstream
+# publish of tileserver-rs v2.42.0 (amd64 + arm64, ~190 MB), which bundles its
+# own GDAL (libgdal34t64) so nothing has to be pinned to the host distro.
 #
-# NO PREREQUISITE STEP — just build (from the repository root):
-#   docker compose -f deploy/tileserver/docker-compose.yml up -d --build
+# NO PREREQUISITE STEP — just run (from the repository root):
+#   docker compose -f deploy/tileserver/docker-compose.yml up -d
 #
-# The build is quick and needs NETWORK at build time (to fetch the release
-# asset). To pin a different release, pass:
-#   --build-arg TILESERVER_RELEASE_TAG=<tag> --build-arg TILESERVER_ASSET_SHA256=<sha256>
 # Full guide: USAGE.md. The demo sources are described in DEMOS.md.
 #
 # Health:  curl http://localhost:8080/health
 # Tiles:   http://localhost:8080/data/manila-rgb/{z}/{x}/{y}.png
 #
-# BUILD CONTEXT (mirrors deploy/titiler-caching/<encoder>/)
-#   ./tileserver-runtime/ holds the Dockerfile, .dockerignore, and
-#   nsswitch.conf. The vendored runtime inputs (binary, runtime-libs/,
-#   gdal-data/, ca-certs/) are NOT needed locally — they come from the release.
-#   Publish a new runtime release: pack the context with no wrapper dir, attach
-#   the tarball to a gisat-v<ver> release, bump the two build args (see USAGE.md).
+# THE CONFIG IS STILL LOAD-BEARING. The mounted ./config.toml is what supplies
+# the STAC/mosaic behaviour this demo depends on — `max_total_items`,
+# `search_bbox_pad` (padded bbox search) and `mosaic_seam_fill` (closes the
+# sub-pixel seams between rotated-grid neighbours). The image provides the code
+# paths (v2.42.0 carries #1731/#1732/#1739); the config turns them on.
 # =============================================================================
 
 services:
   tileserver:
-    # Build context = ./tileserver-runtime/ (the Dockerfile + .dockerignore +
-    # nsswitch.conf). The runtime is fetched from the GitHub release inside the
-    # build — nothing outside this directory is read.
-    build:
-      context: ./tileserver-runtime
-    image: tileserver-rs-demo:local
+    # Pinned by digest, not just tag: `2.42.0` cannot be silently re-pointed.
+    # Digest = the multi-arch index (resolves to the amd64 or arm64 manifest).
+    image: ghcr.io/vinayakkulkarni/tileserver-rs:2.42.0@sha256:c5c3f2bb732790f939bd5a89556832d45ee5a7507554b12fb45027b8d1aa411a
     container_name: tileserver-rs-demo
     restart: unless-stopped
     ports:
       - "8080:8080"
     volumes:
       # Same demo config as the native runner (run-native.sh uses this too).
+      # /app is the image WORKDIR and its Cmd already passes --config /app/config.toml.
       - ./config.toml:/app/config.toml:ro
     environment:
-      # GDAL /vsicurl/ tuning is baked into the image (tileserver-runtime/Dockerfile ENV),
-      # but RUST_LOG is kept here so it stays easy to flip at run time.
+      # GDAL /vsicurl/ tuning is baked into the upstream image; RUST_LOG stays here
+      # so it is easy to flip at run time.
       - RUST_LOG=${RUST_LOG:-info}
+      # The upstream entrypoint downloads ~46 MB of sample data into /data when
+      # it finds no .pmtiles/.mbtiles there (the "one-click deploy" convenience).
+      # This stack serves everything from config.toml, so that download is pure
+      # waste. Pinning it to a tag that exists on the server's own release train
+      # (v2.42.0 is the one this image was built from) stops it re-probing the
+      # "latest" redirect; it can never be a valid *tile data* version, so the
+      # 404 is caught and the server starts anyway (entrypoint falls through
+      # with [WARN]). The clean fix is the /data/.skip.pmtiles mount below.
+      - SAMPLE_DATA_VERSION=v2.42.0
     healthcheck:
-      # debian:12-slim ships no curl at runtime (curl is installed only
-      # transiently at build time to fetch the release asset), so probe with
-      # bash /dev/tcp.
+      # The image ships curl (its entrypoint uses it), but a /dev/tcp probe needs
+      # no process spawn beyond the shell and cannot be confused by HTTP metadata.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 30s
       timeout: 5s

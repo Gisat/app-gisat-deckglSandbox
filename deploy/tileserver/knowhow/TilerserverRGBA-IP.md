@@ -2,10 +2,13 @@
 
 > **Historical (2026-10-14).** Written when `deploy/tileserver/docker-compose.yml`
 > *compiled* tileserver-rs in Docker ("code changed → rebuild"). The deploy now
-> runs the **prebuilt native binary** (see [`../USAGE.md`](../USAGE.md)): a code
-> change means re-run `tileserver-rs/build-native.sh`, then
-> `docker compose -f deploy/tileserver/docker-compose.yml up -d --build`
-> (the image only `COPY`s the new binary). The analysis below is unchanged.
+> runs the **official upstream image**
+> `ghcr.io/vinayakkulkarni/tileserver-rs:2.42.0` — there is no local build and
+> no native build either (see [`../USAGE.md`](../USAGE.md)). To change server
+> behaviour, edit `config.toml`; to change server *code*, you would have to wait
+> for an upstream release. The analysis below is unchanged and is preserved as
+> the record of why the raster-cache fix ([#1732](https://github.com/vinayakkulkarni/tileserver-rs/pull/1732))
+> exists upstream.
 
 **Date:** 2026-10-14
 **Status:** DONE — the fix landed as `5353d79` ("fix(cog): warp-maintained destination
@@ -146,7 +149,7 @@ cargo test -p tileserver-rs --lib --features raster
 # rebuild it first — `cd ../tileserver-rs && ./build-native.sh` — otherwise the
 # container recreates with the OLD binary.
 cd ../app-gisat-deckglSandbox
-docker compose -f deploy/tileserver/docker-compose.yml up -d --build
+docker compose -f deploy/tileserver/docker-compose.yml up -d
 
 # 4. cold-cache verification — restart clears the RAM-only moka cache
 docker compose -f deploy/tileserver/docker-compose.yml restart
@@ -196,5 +199,5 @@ docker compose -f deploy/tileserver/docker-compose.yml restart
 cd <DynamicServerSideTiles>/tileserver-rs
 git revert <alpha-fix-commit>
 cd ../app-gisat-deckglSandbox
-docker compose -f deploy/tileserver/docker-compose.yml up -d --build
+docker compose -f deploy/tileserver/docker-compose.yml up -d
 ```

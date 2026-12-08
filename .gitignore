@@ -55,13 +55,11 @@ wheels/
 # Kilo CLI workspace temp dir (managed by kilo-docker wrapper)
 tmp/
 
-# tileserver-rs runtime image — OFFLINE build context (generated, not committed).
-# Regenerate with deploy/tileserver/collect-runtime-libs.sh on a Debian 12 host
-# that has GDAL; these are ~219 MB of vendored .so/.db files that age badly.
-deploy/tileserver/tileserver-runtime/runtime-libs/
-deploy/tileserver/tileserver-runtime/gdal-data/
-deploy/tileserver/tileserver-runtime/ca-certs/
-deploy/tileserver/tileserver-runtime/tileserver-rs
+# tileserver-rs: the local-build path is RETIRED. The stack now runs the official
+# image ghcr.io/vinayakkulkarni/tileserver-rs (see deploy/tileserver/USAGE.md), so
+# the generated build context (binary + ~219 MB of vendored .so/.db files) must
+# never come back. Kept as a guard in case an old checkout reintroduces it.
+deploy/tileserver/tileserver-runtime/
 
 # fetch-tile-cache artifacts. The go-pmtiles binary is downloaded on first use
 # (~57 MB, pinned by PMTILES_VERSION in compile-pmtiles.sh); crawls and their

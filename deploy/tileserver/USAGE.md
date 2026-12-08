@@ -8,16 +8,21 @@ proven raster source.
 
 ## What it is
 
-- **Image:** built locally from `../../../tileserver-rs` — a single-binary Rust
-  tile server (axum + GDAL). The `stac` feature (implies `raster`/GDAL) stays
-  enabled in the build args.
+- **Image:** the official upstream multi-arch release,
+  `ghcr.io/vinayakkulkarni/tileserver-rs:2.42.0`, pinned by digest. A
+  single-binary Rust tile server (axum + GDAL) with the `stac` feature
+  (implying `raster`/GDAL) enabled in its default feature set. **There is no
+  local build, no fork release and no build args** — see
+  [Why the official image](#why-the-official-image-not-a-local-build).
 - **Two sources** (see `config.toml`): `manila-rgb`, a true-color RGB COG, and
   `io-lulc`, a STAC dynamic mosaic of Impact Observatory 10 m annual land cover.
   See [`DEMOS.md`](DEMOS.md) for what each source is, why it was chosen, and
   the asset verification notes.
-- **Caching:** `[cache]` enabled (512 MB, TTL 3600 s). With the local build
-  the rendered PNG of every canonical tile request is cached in-process —
-  repeat requests (same source/z/x/y) are served from memory.
+- **Caching:** `[cache]` enabled (512 MB, TTL 3600 s). The rendered PNG of
+  every canonical tile request is cached in-process — repeat requests (same
+  source/z/x/y) are served from memory. This includes **canonical raster/COG**
+  requests, not just vector ones: the fix that routes raster tiles through the
+  global cache (upstream #1732) first appeared in v2.42.0.
 - **Data:** the source is a **remote** COG (Gisat object storage, HTTP range
   reads via GDAL `/vsicurl/`) — no local data download is needed. Cold tiles
   are slower than local files (range reads across the network); the in-process
@@ -29,28 +34,23 @@ the Vite dev-server proxy `/tileserver-api` → `http://localhost:8080`
 
 ## Quick start
 
-The container runs the **prebuilt native binary** — no compilation in Docker.
-The runtime (binary + shared libs + GDAL/PROJ data + CA bundle) is downloaded at
-**build time** from a versioned GitHub release on the fork, then verified by
-sha256 before extraction:
-
-```
-https://github.com/twosix-code/tileserver-rs/releases/download/gisat-v2.41.3/tileserver-gisat.tar.gz
-```
-
-So from the repository root it is just:
+The stack pulls the **official upstream release image** — no compilation, no
+build context, nothing to publish. From the repository root:
 
 ```sh
-docker compose -f deploy/tileserver/docker-compose.yml up -d --build
+docker compose -f deploy/tileserver/docker-compose.yml up -d
 
 curl http://localhost:8080/health
 ```
 
-The image (`tileserver-rs-demo:local`) is `debian:12-slim` carrying the GDAL
-shared-library chain. The build needs **network** (to fetch the release asset).
-To pin a different release, pass `--build-arg TILESERVER_RELEASE_TAG=<tag>`
-(and `TILESERVER_ASSET_SHA256=<sha256>`). See
-[Building the image](#building-the-image) for details.
+First `up` pulls the image (~190 MB, multi-arch: amd64 and arm64 both
+published). The binary inside is built against `ubuntu:24.04` and **bundles its
+own GDAL** (`libgdal34t64`), so the container no longer depends on the host
+distro's GDAL version.
+
+To move to a newer release, edit the one `image:` line in
+`docker-compose.yml` (tag **and** digest) and `up -d` again — see
+[Updating the image](#updating-the-image).
 
 Stop / restart / logs / teardown:
 
@@ -113,7 +113,7 @@ for i in 1 2 3; do curl -s -o /dev/null -w "req $i: %{time_total}s\n" "$TILE"; d
 | Global raster defaults (resampling, tile size) | `config.toml` → `[raster]` |
 | In-process tile cache | `config.toml` → `[cache]` |
 | Renderer pool (burst/load tuning) | `config.toml` → `[render]` |
-| GDAL `/vsicurl/` tuning env (container) | `tileserver-runtime/Dockerfile` → `ENV` |
+| GDAL `/vsicurl/` tuning env (container) | baked into the upstream image (`ENV`) |
 | GDAL `/vsicurl/` tuning env (no Docker) | `tileserver-rs/run-native.sh` → exports |
 
 The GDAL tuning values are **identical across every surface** (64 MB
@@ -137,95 +137,76 @@ The script lives in the **tileserver-rs** repo (next to `build-native.sh`) and
 locates this directory's `config.toml` automatically; override with
 `CONFIG=/path/to/config.toml`. It bakes in the same GDAL `/vsicurl/` env as the
 container, so tile output and timing match the binary-variant container.
+## Why the official image (not a local build)
 
-## Why the local build (not `ghcr.io/...:latest`)
+The stack used to run a locally built image whose runtime came from a fork
+release (`gisat-v<ver>`, a Debian 12 tarball of the binary plus 114 shared
+libs). **That is gone.** The upstream project now ships everything this demo
+needs, so there is nothing left to build or publish.
 
-Upstream tileserver-rs `main` (v2.38.0) does not consult the global `[cache]`
-for canonical raster tile requests — `get_raster_tile_with_params` called the
-COG/generic paths directly, bypassing the cache (only Accept-Encoding
-re-encoded variants were cached). The local integration branch
-(`integration/demo-fixes`) fixes this:
+What made the switch possible — every one of these is in `v2.42.0`
+(`3b0e1380`), verified by `git merge-base --is-ancestor` against the tag:
 
-- COG branch: canonical requests (no `?resampling=`, 256 px tile) consult and
-  populate `[cache]` with the same key shape/metrics as vector sources.
-- Generic tail (STAC, vector-under-raster-feature): routes through the
-  manager's cached `get_tile()`.
+| Upstream PR | What it fixed | Why the demo cared |
+|---|---|---|
+| [#1732](https://github.com/vinayakkulkarni/tileserver-rs/pull/1732) | route raster tiles through the global tile cache | the old fork patch. Without it, COG tiles bypassed `[cache]` and the "caching" demo was a lie |
+| [#1731](https://github.com/vinayakkulkarni/tileserver-rs/pull/1731) | `mosaic_seam_fill` | sub-pixel seams at UTM-zone boundaries in the `io-lulc` STAC mosaic |
+| [#1739](https://github.com/vinayakkulkarni/tileserver-rs/pull/1739) | pad the search bbox | under-reported STAC footprints left blank tiles near select edges |
+| #1733 / #1734 / #1735 / #1737 / #1738 | pagination, retry, search coalescing, fan-out cap, href canonicalisation | STAC dynamic-path correctness under load |
 
-If you want to run the published image instead (accepting no raster caching):
+The earlier rationale (avoid `ghcr.io/...:latest` because v2.38.0 had no raster
+caching) is **stale** — that caveat was true of v2.38.0 and `#1732` landed in
+v2.42.0.
 
-```yaml
-services:
-  tileserver:
-    image: ghcr.io/vinayakkulkarni/tileserver-rs:latest   # no [cache] for PNG tiles
-    # (delete the build: block)
+**The image was verified, not assumed.** Its OCI layers were pulled and the
+binary run through the image's own loader against this exact `config.toml`:
+
+- `--version` → `tileserver-rs 2.42.0`;
+- both sources load (`manila-rgb`, `io-lulc`);
+- seam tiles `9/273/178` and `10/546/356` are **byte-identical (md5)** to the
+  local main build that ran on `:8080`;
+- the raster cache works: manila z12 `0.192 s` cold → `0.0005 s` warm.
+
+### The config is still what makes the demo behave
+
+The image supplies the *code paths*; `config.toml` turns them on. Three keys
+are load-bearing and travel through the bind mount, not the image:
+
+```toml
+[server]
+max_total_items = 256       # per-tile STAC asset cap
+
+[[sources]]
+id = "io-lulc"
+search_bbox_pad = 0.02      # validated 0.0..=1.0 — outside that the config refuses to boot
+mosaic_seam_fill = true     # closes the rotated-grid seams
 ```
 
-## Building the image
+Drop them and the seams come back regardless of which image runs.
 
-No compilation happens in Docker. The image is `debian:12-slim` plus the
-runtime fetched from the fork's GitHub release — the container runs the **exact
-binary** published for the pinned tag.
+## Updating the image
 
-**Build-time flow** (`tileserver-runtime/Dockerfile`):
-
-1. `apt-get install curl ca-certificates` (transient — only to download the
-   asset; removed with the apt lists).
-2. `curl` the release asset for `TILESERVER_RELEASE_TAG`, then
-   **verify its sha256** against `TILESERVER_ASSET_SHA256` (a bad/truncated
-   download fails the build loudly).
-3. Extract and install `runtime-libs/`, `gdal-data/`, `ca-certs/`,
-   `nsswitch.conf`, and the binary; `ldconfig`.
-
-The build context is [`./tileserver-runtime/`](tileserver-runtime/) — it holds
-only the `Dockerfile` and `nsswitch.conf`. The **vendored inputs are NOT in the
-context** (`.gitignore`d *and* `.dockerignore`d — ~219 MB of `.so`/`.db` files
-that age badly and are no longer needed locally).
-
-| Build arg | Default | Meaning |
-|---|---|---|
-| `TILESERVER_RELEASE_TAG` | `gisat-v2.41.3` | the release to fetch |
-| `TILESERVER_ASSET_SHA256` | `b01aa48e…542c2f` | expected sha256 of `tileserver-gisat.tar.gz` |
-
-Pin a different release:
+To move to a newer upstream release:
 
 ```sh
-docker compose -f deploy/tileserver/docker-compose.yml build \
-  --build-arg TILESERVER_RELEASE_TAG=gisat-v2.41.3 \
-  --build-arg TILESERVER_ASSET_SHA256=<sha256>
+# confirm the release contains the fixes above, then take its index digest
+NEW=2.43.0   # <- the tag you are moving to
+curl -sI -H "Accept: application/vnd.oci.image.index.v1+json" \
+  "https://ghcr.io/v2/vinayakkulkarni/tileserver-rs/manifests/$NEW" \
+  | grep -i docker-content-digest
 ```
 
-**The runtime is deliberately NOT the upstream Dockerfile's `ubuntu:24.04`**
-(glibc 2.39 / `libgdal34t64`): the binary is built against Debian 12's glibc
-2.36 / `libgdal32`, so the SONAMEs would not resolve there.
-
-### Publishing a new runtime release
-
-The release asset is the whole runtime context `tar`red up. On a Debian 12 host
-that has GDAL — the same host that built the binary:
+Then update the single `image:` line in `docker-compose.yml` (keep **both** the
+tag and the digest — the tag alone can be re-pointed) and:
 
 ```sh
-cd tileserver-rs && ./build-native.sh && cd -
-./deploy/tileserver/collect-runtime-libs.sh          # populates the context
-# pack the runtime context under a `tileserver-gisat/` top-level dir
-# (the Dockerfile extracts with --strip-components=1):
-tar -czf /tmp/tileserver-gisat.tar.gz \
-  -C deploy/tileserver --transform 's,^tileserver-runtime,tileserver-gisat,' \
-  tileserver-runtime
-sha256sum /tmp/tileserver-gisat.tar.gz               # -> TILESERVER_ASSET_SHA256
+docker compose -f deploy/tileserver/docker-compose.yml pull
+docker compose -f deploy/tileserver/docker-compose.yml up -d
 ```
 
-`collect-runtime-libs.sh` collects, from `ldd` of the binary and `/usr/share`:
-
-| Into | From | Why |
-|---|---|---|
-| `runtime-libs/` | `ldd` (114 `.so`) | the shared libs the binary links |
-| `gdal-data/gdal/` | `/usr/share/gdal` | GDAL data — pkg `gdal-data`, **not** a dep of `libgdal32` |
-| `gdal-data/proj/` | `/usr/share/proj` | `proj.db` CRS database — pkg `proj-data`, **not** a dep of `libproj25` |
-| `tileserver-rs` | the built binary | what the image runs |
-
-Then create a GitHub release on `twosix-code/tileserver-rs` with tag
-`gisat-v<ver>`, attach `/tmp/tileserver-gisat.tar.gz`, and bump the two build
-args (`TILESERVER_RELEASE_TAG`, `TILESERVER_ASSET_SHA256`) in the Dockerfile.
+No build step, no build args, no fork release. If a future regression breaks
+the demo, prefer pinning back to a known-good digest over reintroducing a local
+build.
 
 ## Performance notes
 
@@ -251,8 +232,12 @@ args (`TILESERVER_RELEASE_TAG`, `TILESERVER_ASSET_SHA256`) in the Dockerfile.
   only checks in-bounds tiles at sane zooms.
 - **No persistence:** the container is stateless; the `[cache]` is RAM-only
   (restart clears it — by design for this demo).
-- **Updating:** bump the Dockerfile's `TILESERVER_RELEASE_TAG` (and
-  `TILESERVER_ASSET_SHA256`) to a newer fork release, then
-  `docker compose -f deploy/tileserver/docker-compose.yml up -d --build`. To
-  rebuild the runtime from source, see
-  [Publishing a new runtime release](#publishing-a-new-runtime-release).
+- **Updating:** change the `image:` tag+digest in `docker-compose.yml`, then
+  `docker compose -f deploy/tileserver/docker-compose.yml pull && ... up -d`.
+  See [Updating the image](#updating-the-image). There is no build step and no
+  fork release to publish.
+- **Sample data:** the upstream entrypoint downloads sample data into `/data`
+  when it finds no `.pmtiles`/`.mbtiles` there. This stack serves everything
+  from `config.toml`, so the download is useless — but `SAMPLE_DATA_VERSION` is
+  pinned in the compose environment so it does not re-probe the `latest`
+  redirect on every restart.

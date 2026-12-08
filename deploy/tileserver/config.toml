@@ -68,12 +68,16 @@ default_resampling = "bilinear"
 tile_size = 256
 
 # ---------------------------------------------------------------------------
-# In-process byte-weighted tile cache (moka). The container image is built
-# from the Gisat fork's integration release (../tileserver-rs, branch
-# integration/demo-fixes — see tileserver-runtime/Dockerfile), which serves
-# canonical /data/{id}/{z}/{x}/{y}.png requests from this cache for the
-# sources below. Without that patch (published ghcr.io image), only
-# Accept-Encoding re-encode variants are cached.
+# In-process byte-weighted tile cache (moka). Canonical
+# /data/{id}/{z}/{x}/{y}.png requests are served from this cache for the
+# sources below — raster/COG included, not just vector.
+#
+# Raster requests bypassed this cache until upstream #1732 ("route raster
+# tiles through the global tile cache"). That fix first shipped in
+# tileserver-rs v2.42.0, which is what the official image pins, so this block
+# is now honoured for both sources. On anything older than v2.42.0 only the
+# Accept-Encoding re-encode variants were cached and this demo would measure
+# nothing — do not lower the image tag below 2.42.0.
 # ---------------------------------------------------------------------------
 [cache]
 enabled = true
@@ -182,13 +186,19 @@ dynamic = true
 # void — accepted, not a bug. Rollover: edit this line, then SIGHUP.
 datetime = "2024-01-01T00:00:00Z"
 # max_items is the PAGE SIZE (limit per STAC /search request); the total
-# fetched per tile is bounded by max_total_items (default 64, left unset — it
-# covers the global 62-cell worst case). With global discovery the startup
-# probe reads only PAGE 1 of a large result set (search_assets does not
-# paginate: measured 50 items / 1 page / 0.4s of 757 total). That is fine —
-# advertised bounds come from stac_bbox, not from the page, and the per-tile
-# dynamic path re-searches per tile.
+# fetched per tile is bounded by max_total_items. THIS KEY NOW HAS TO BE SET:
+# upstream (#1733) changed the default so that UNset means EXACTLY ONE request
+# (the cap resolves to max_items). Pinned to one vintage the 62-cell global
+# worst case still fits one page, but leaving it unset makes the page the hard
+# limit — one dense tile would silently drop every footprint past item 50.
+# 256 keeps pagination available and is far above the measured worst case.
+#
+# With global discovery the startup probe reads only PAGE 1 of a large result
+# set (search_assets does not paginate: measured 50 items / 1 page / 0.4s of
+# 757 total). That is fine — advertised bounds come from stac_bbox, not from
+# the page, and the per-tile dynamic path re-searches per tile.
 max_items = 50
+max_total_items = 256
 # mosaic_max_assets caps how many assets a SINGLE tile opens and composites.
 # Distinct from max_total_items (which bounds how many a tile fetches): each
 # open COG handle is charged a flat 16 MiB against the dataset-cache byte
@@ -203,6 +213,45 @@ mosaic_max_assets = 64
 pixel_selection = "first"
 stac_bbox = [-180, -90, 180, 90]
 resampling = "nearest"
+
+# --- Keys that upstream made OPT-IN in the 2026-12-07 merge -----------------
+# Both were measured fix-first and always-on in our branches; upstream turned
+# them into config keys that default to OFF (#1739, #1731). Without these two
+# lines the demo regresses to exactly the bugs the PRs were written to fix.
+
+# search_bbox_pad — degrees added to each side of the per-tile bbox for the
+# dynamic /search. Default 0 = the tile's own bbox.
+#
+# WHY 0.02: io-lulc declares a footprint SMALLER than the pixels its COG
+# holds. Measured at the 48 N UTM band boundary (2026-11-12): item 33T-2024
+# declares its north edge at lat 47.98783, but its pixels reach 48.00009. A
+# tile starting at 47.9899 does not MATCH that item, and the strip it covers
+# renders transparent — a full-width gap across the band boundary at every
+# zoom. 0.02 is a little larger than the 0.0123 deg gap.
+#
+# Only the SEARCH uses the padded box; rendering uses the true tile, so the
+# pad cannot paint outside it. The cost is more candidates per tile — hence
+# the mosaic_max_assets cap above must stay in place (it bounds the opens,
+# not the fetches). Validated range is 0.0..=1.0.
+search_bbox_pad = 0.02
+
+# mosaic_seam_fill — fill sub-pixel seams between rotated-grid neighbours.
+# Default false.
+#
+# WHY ON: io-lulc supercells are UTM-rotated and meet at zone boundaries. Each
+# COG marks its partly covered edge pixels nodata, so the union leaves a 1-3
+# px transparent slot at every zoom that neither asset fills (the 12 deg E
+# seam measured 52.9% coverage at z8 before this). The fill copies a covered
+# neighbour's value into an uncovered pixel — it never blends, so a class id
+# stays a class id.
+#
+# The fill cannot tell a seam from a real edge, so it grows every data edge by
+# one pixel and closes real 1-px holes. For IMAGERY that is invisible; for
+# elevation it would write a height where none exists. This source is
+# categorical land cover, so it is safe here — do NOT carry this line onto a
+# DEM/terrain STAC source.
+mosaic_seam_fill = true
+
 # minzoom = 3: the lowest zoom this server can serve for this source, measured.
 #
 # CORRECTED 2026-11-25. An earlier revision of this file set the floor to 5,

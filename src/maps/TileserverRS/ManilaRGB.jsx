@@ -25,16 +25,19 @@ const INITIAL_VIEW_STATE = {
     bearing: 0
 };
 
-// In-bounds probe tile for the systemic-error gate. MUST be fully inside the
-// COG footprint (lon 118.13-123.75, lat 11.13-16.58) or the gate misfires:
-// a genuinely out-of-bounds tile 500s/404s, the probe then fails too, and the
-// app cannot tell "server is down" from "you panned off the edge" -> it shows
-// the tile-error modal on every off-edge zoom.
-// z8/214/118 -> tile bbox lon 120.94..122.34, lat 12.55..13.92 — fully inside,
-// and it is the app's initial view centre, so it is always rendered anyway.
-// (The previous probe, z6 53/29, sat at lat 16.64 — just OUTSIDE the 16.58
-// northern edge, which is exactly how the misfire happened.)
-const PROBE_TILE = '8/214/118.png';
+// In-bounds probe tile for the systemic-error gate. MUST land on actual
+// imagery or the gate is meaningless: the COG is a 65536x65536 canvas whose
+// alpha band covers only the middle ~25 %, so the TileJSON bounds/center
+// describe the CANVAS, not the data. Tiles near the advertised center are
+// legitimately 100 % transparent (constant 1909-byte PNG) — a perfectly valid
+// 200 that proves nothing.
+// Real data window: lon 119.795..121.201, lat 14.350..15.369.
+// z8/213/117 -> bbox lon 119.53..120.94, lat 15.28..13.92. Its northern part is
+// on the imagery (verified 87753 B, 55 % opaque, non-blank), and it sits
+// up-left of the initial view centre, so the app renders it anyway.
+// (The previous probe, z8 214/118, was the advertised canvas centre — a fully
+// transparent tile: the gate passed while proving nothing about rendering.)
+const PROBE_TILE = '8/213/117.png';
 
 const ManilaRGB = () => (
     <TileserverTileMap
