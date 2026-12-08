@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView } from '@deck.gl/core';
 import { TerrainLayer } from '@deck.gl/geo-layers';
 import Float32Loader from '../../TiTilerDemo/shared/Float32Loader';

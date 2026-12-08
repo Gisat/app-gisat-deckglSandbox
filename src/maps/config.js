@@ -1,6 +1,6 @@
 // src/maps/config.js
 import MVTPointCloudSpheres from './MVTPointCloudSpheres';
-import MetroD_Google3DTiles from "./MetroD_Google3DTiles/index.jsx";
+// import MetroD_Google3DTiles from "./MetroD_Google3DTiles/index.jsx";
 import MetroD_DEM from "./MetroD_DEM/index.jsx";
 import D8_iconArrows from "./D8_iconArrows/index.jsx";
 import D8_filter from "./D8_filter/index.jsx";
@@ -38,6 +38,7 @@ import Float32Terrain from './3dTerrain/Float32Terrain';
 import Fehmarnsundbrucke from './Fehmarnsundbrucke/index.jsx';
 import ManilaRGBTS from './TileserverRS/ManilaRGB';
 import IoLulcTS from './TileserverRS/IoLulc';
+import MintarderRuhrtalbruecke from './MintarderRuhrtalbruecke/index.jsx';
 import PolakyHradec from './PolakyHradec/index.jsx';
 import PolakyHradecV2 from './PolakyHradecV2/index.jsx';
 import PolakyHradecV3 from './PolakyHradecV3/index.jsx';
@@ -47,12 +48,14 @@ const mapApps = [
     { category: 'ČEPS', name: 'Poláky, Hradec v2', path: '/polaky-hradec-v2', component: PolakyHradecV2, description: 'Poláky (Hradec) v2 — work in progress; forked from v1 at 1.20.1' },
     { category: 'ČEPS', name: 'Poláky, Hradec v3', path: '/polaky-hradec-v3', component: PolakyHradecV3, description: 'Poláky (Hradec) v3 — forked from v2; the focused pylon shows three separated section stacks (base, mid-shaft, upper cross-arms), one bold horizontal ring per timestep: height is time 2014 → 2026, ring colour is a Viridis time key, and the ring centre shifts along the track toward-sensor bearing by the median LOS displacement (Smoothed 48 / Raw 120 rings, ×500–×2000). Dashed white rings mark 0 mm at each section floor and ceiling; hover shows date and median LOS, click opens the section median scatterer in both charts. COG-sampled ground anchor, focused point cloud hidden, subtractive basemap tint',},
     { category: '3DFLUS', name: 'P1 Metro D: buildings & DEM', path: '/metro-d-dem', component: MetroD_DEM },
-    { category: '3DFLUS', name: 'P1 Metro D: Google 3D Tiles', path: '/metro-d-google-3d-tiles', component: MetroD_Google3DTiles },
+    // { category: '3DFLUS', name: 'P1 Metro D: Google 3D Tiles', path: '/metro-d-google-3d-tiles', component: MetroD_Google3DTiles },
     { category: '3DFLUS', name: 'P1 Metro D: 3D arrows', path: '/metro-d-3d-arrows', component: MetroDarrows3D },
     { category: '3DFLUS', name: 'P3 D8: points as spheres', path: '/d8-mvt-point-cloud-spheres', component: MVTPointCloudSpheres },
     { category: '3DFLUS', name: 'P3 D8: 2D arrows', path: '/d8-icon-arrows', component: D8_iconArrows },
     { category: '3DFLUS', name: 'P3 D8: 3D arrows', path: '/d8-filter', component: D8_filter },
     { category: '3DFLUS', name: 'P3 D8: vertical profile', path: '/vertical_profile', component: vertical_profile },
+    { category: 'InSAR Bridges', name: 'Mintarder Ruhrtalbrücke', path: '/mintarder-ruhrtalbruecke', component: MintarderRuhrtalbruecke, description: 'Mintarder Ruhrtalbrücke (A52, as-built 1966) 3D OBJ model — 1830 m arc, 18 piers — with InSAR tracks loaded from the runtime tracks_files.json manifest. Every manifest track gets a cycled 3D shape (sphere, cube, cone, cylinder, icosphere), switchable to 3D arrows with near-zero circles; arrow mode needs an A/D orbit suffix and lists tracks without one. Each track is coloured independently by VEL_AVG, VEL_REL, VEL_LAST, K_TEMP, H, H_REF or COH with a legacy velocity ramp or a ColorBrewer diverging / sequential scale over a fixed per-attribute domain, each with its own narrow gradient legend, on a Carto light basemap with a local DEM. Click a point for a cyan selection ring and its d_* displacement chart, coloured by the final-class CSV reliability, with one line per interval and two adjustable λ-offset series, plus toggleable pilot-AOI and profile-line overlays' },
+    { category: 'InSAR Bridges', name: 'Fehmarnsundbrücke', path: '/fehmarnsundbrucke', component: Fehmarnsundbrucke, description: 'Fehmarnsundbrücke 3D OBJ model on a Carto light basemap' },
     { category: 'Other', name: 'Buildings 3D', path: '/buildings-3D', component: building3D },
     { category: 'Other', name: '3D Tiles Layer', path: '/deck-3d-tiles', component: deck3DTiles },
     { category: 'GeoParquet', name: 'GeoParquet Gisat', path: '/geo-parquet-gisat', component: geoParquetGisat },
@@ -67,7 +70,6 @@ const mapApps = [
     { category: 'GeoParquet', name: 'GeoParquet Virtual Tiles', path: '/geoparquet-virtual-tiles', component: geoParquetVirtualTiles },
     { category: 'Other', name: 'Deck.gl-raster COG', path: '/deck.gl-raster', component: devSeedCOG },
     { category: 'Other', name: 'Nepal', path: '/nepal', component: NepalMap, description: 'Nepal COP30 terrain COG with satellite imagery overlay' },
-    { category: 'Other', name: 'Fehmarnsundbrucke', path: '/fehmarnsundbrucke', component: Fehmarnsundbrucke, description: 'Fehmarnsundbrücke 3D OBJ model on a Carto light basemap' },
     { category: 'Other', name: 'Arrow Gallery', path: '/arrow-gallery', component: ArrowGallery, description: '2D shader arrows and 3D split/single meshes with live pen and tail controls' },
     // { name: 'Test Gisat Geotiff', path: '/test-gisat-geotiff', component: GisatGeotiffMap, description: 'Testing Gisat Geotiff rendering' },
     { category: '3DFLUS CCN', name: 'COG Terrain Kernel', path: '/cog-kernel', component: CogTerrainKernel, description: 'Showcase kernel calculation and hover features with deck.gl-geotiff' },

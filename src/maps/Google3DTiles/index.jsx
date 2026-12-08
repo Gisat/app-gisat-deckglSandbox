@@ -1,4 +1,4 @@
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView } from '@deck.gl/core';
 import { Tile3DLayer } from '@deck.gl/geo-layers';
 

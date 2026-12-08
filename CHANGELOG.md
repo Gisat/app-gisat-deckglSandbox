@@ -1,3 +1,98 @@
+## [1.34.2](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.1...v1.34.2) (2026-12-04)
+
+### Bug Fixes
+
+* **cog-kernel:** keep split divider centred when sidebar collapses ([30bb10a](https://github.com/Gisat/app-gisat-deckglSandbox/commit/30bb10ac8d221b5cabfe1ec277a5a71a6456de6f))
+
+## [1.34.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.0...v1.34.1) (2026-12-04)
+
+### Bug Fixes
+
+* **deps:** remediate cross-spawn, ws and react-router Dependabot alerts ([955d060](https://github.com/Gisat/app-gisat-deckglSandbox/commit/955d060883b0e5294dba33741c3d3290dd3ddefb))
+
+## [1.34.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.33.0...v1.34.0) (2026-12-04)
+
+### Features
+
+* **mintarder:** simplify map info panel and list track file names ([edab153](https://github.com/Gisat/app-gisat-deckglSandbox/commit/edab1539cdf5ef37828a2da1291a72812d3e47b4))
+
+### Bug Fixes
+
+* **mintarder:** keep info panel clear of track controls ([97620a9](https://github.com/Gisat/app-gisat-deckglSandbox/commit/97620a9adf5e1fda89f41bc9b1e42a31fba9fe0d))
+* **mintarder:** tighten info panel track layout ([b679433](https://github.com/Gisat/app-gisat-deckglSandbox/commit/b67943369eec10642743bc64c3a0fa2c0bacaeda))
+
+## [1.33.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.32.0...v1.33.0) (2026-12-03)
+
+### Features
+
+* **mintarder:** add toggleable pilot AOI and profile-line overlays ([951e5d9](https://github.com/Gisat/app-gisat-deckglSandbox/commit/951e5d97de90d5fd9f90a79c875d2aece80fe265))
+
+## [1.32.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.1...v1.32.0) (2026-12-02)
+
+### Features
+
+* **mintarder:** load InSAR tracks from runtime manifest ([f5c0cf3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/f5c0cf3a099acd0fac865ac4807ae8dd31890e4a))
+
+## [1.31.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.31.0...v1.31.1) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** patch Dependabot advisories ([ae64c6f](https://github.com/Gisat/app-gisat-deckglSandbox/commit/ae64c6fd2cdb15a6d7693322f7bb49ac22ef09c2)), closes [#94](https://github.com/Gisat/app-gisat-deckglSandbox/issues/94) [96-#101](https://github.com/Gisat/96-/issues/101) [#103](https://github.com/Gisat/app-gisat-deckglSandbox/issues/103)
+
+## [1.31.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.30.0...v1.31.0) (2026-12-02)
+
+### Features
+
+* **pr-visuals:** add screenshot skill for pull requests ([4eb2fd7](https://github.com/Gisat/app-gisat-deckglSandbox/commit/4eb2fd7c43e5e485d611343c7c976ad447d91648))
+* **pr-visuals:** default to before/after and clean up temp files ([8baade3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/8baade3ebf267caae87687f02a8f9484db506d2b))
+
+### Bug Fixes
+
+* **pr-visuals:** run gh from repo root with absolute media paths ([7856262](https://github.com/Gisat/app-gisat-deckglSandbox/commit/7856262bee87dc8e1edb4cc667b920c85660bcf4))
+* **pr-visuals:** wait for network quiet before capturing ([e3c38e5](https://github.com/Gisat/app-gisat-deckglSandbox/commit/e3c38e5d599a0110ecf4df8abc3b279105fbac1e))
+
+## [1.30.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.29.0...v1.30.0) (2026-11-30)
+
+### Features
+
+* **mintarder-ruhrtalbruecke:** draw final-class interval lines on the displacement chart ([dc3af4a](https://github.com/Gisat/app-gisat-deckglSandbox/commit/dc3af4aa9cd528c71858d354b9f7f342d78903f6))
+
+## [1.29.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.28.0...v1.29.0) (2026-11-27)
+
+### Features
+
+* **mintarder-ruhrtalbruecke:** add selection ring, hover value and attribute grid ([9deea0d](https://github.com/Gisat/app-gisat-deckglSandbox/commit/9deea0de6e52da76d5c37cd30a1b4a7a354e1698))
+
+### Bug Fixes
+
+* **mintarder-ruhrtalbruecke:** add gap between chart attributes and legend ([c1eb682](https://github.com/Gisat/app-gisat-deckglSandbox/commit/c1eb682385f7c96083078b28b0654c40dca4d5bc))
+
+## [1.28.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.27.0...v1.28.0) (2026-11-27)
+
+### Features
+
+* **mintarder-ruhrtalbruecke:** add 3D InSAR layer and DEM terrain ([01283b4](https://github.com/Gisat/app-gisat-deckglSandbox/commit/01283b431fbc5dc6261160ade6c74dafb673219a))
+* **mintarder-ruhrtalbruecke:** add bridge opacity slider ([37fe7bb](https://github.com/Gisat/app-gisat-deckglSandbox/commit/37fe7bb0f172932282eae4ac02c430df9cca78cd))
+* **mintarder-ruhrtalbruecke:** add fixed attribute domains and sequential colour scales ([7383ab1](https://github.com/Gisat/app-gisat-deckglSandbox/commit/7383ab1b6374da8ee8168b92fcb39b9713a9cd10))
+* **mintarder-ruhrtalbruecke:** add H/H_REF height selector for InSAR symbols ([a673eee](https://github.com/Gisat/app-gisat-deckglSandbox/commit/a673eeed41edc0ed1ac03a4ba7c2f032f8d401a8))
+* **mintarder-ruhrtalbruecke:** add Mintarder Ruhrtalbrücke 3D OBJ map ([e0d6fbe](https://github.com/Gisat/app-gisat-deckglSandbox/commit/e0d6fbe8d42e0f89d44da00e0c35a7a06ab9f73e))
+* **mintarder-ruhrtalbruecke:** add multi-track InSAR overlay (15A/37D/139D) ([99b630e](https://github.com/Gisat/app-gisat-deckglSandbox/commit/99b630e4604a9dfee796d6dff51ed9aeaf6143b1))
+* **mintarder-ruhrtalbruecke:** add on-the-fly relief shade glaze ([ddc6856](https://github.com/Gisat/app-gisat-deckglSandbox/commit/ddc68561ad9990cff2a41025f7b201784ac1c94e))
+* **mintarder-ruhrtalbruecke:** add per-track color attributes and scales ([eb693b5](https://github.com/Gisat/app-gisat-deckglSandbox/commit/eb693b5992d8f68e52cbcffbf58941ad2ca6c1c1))
+* **mintarder-ruhrtalbruecke:** add per-track shape symbol toggle ([c9e9937](https://github.com/Gisat/app-gisat-deckglSandbox/commit/c9e99379d4b7d646fbb5959159cfdd78086bca50))
+* **mintarder-ruhrtalbruecke:** add wavelength offset series to chart ([6a0d324](https://github.com/Gisat/app-gisat-deckglSandbox/commit/6a0d3242a9955b93e9504cc5e39169f0cca3dac4))
+* **mintarder-ruhrtalbruecke:** colour chart dots by final-class reliability ([5142dca](https://github.com/Gisat/app-gisat-deckglSandbox/commit/5142dca108ccae68feb43171bc1f4bddce9b0771))
+* **mintarder-ruhrtalbruecke:** show per-track shape icons on track buttons ([75691bd](https://github.com/Gisat/app-gisat-deckglSandbox/commit/75691bd9b327b4d5149a22cb101207f89d7cbd08))
+* **ui:** add collapsible map navigation sidebar ([d82afba](https://github.com/Gisat/app-gisat-deckglSandbox/commit/d82afba3de671b9e702ea913eaf0fea9a2da6256))
+
+### Bug Fixes
+
+* **mintarder-ruhrtalbruecke:** balance cube size against sphere and cone ([9543489](https://github.com/Gisat/app-gisat-deckglSandbox/commit/954348988870a58216e916b43a7d355d868f6a1b))
+* **mintarder-ruhrtalbruecke:** blend faded bridge over InSAR symbols ([710ed68](https://github.com/Gisat/app-gisat-deckglSandbox/commit/710ed686c55d163bc979178ea990cf71fee9be29))
+* **mintarder-ruhrtalbruecke:** correct height datum fallback and own the palette ([cebff96](https://github.com/Gisat/app-gisat-deckglSandbox/commit/cebff96d8ead7e6f3eff53b536c73e3d92dc7617))
+* **mintarder-ruhrtalbruecke:** remove hover tooltip box ([806c40c](https://github.com/Gisat/app-gisat-deckglSandbox/commit/806c40cdc831070a0789b265253967f0fe63daef))
+* **ui:** keep sidebar toggle visible while navigation scrolls ([ed16318](https://github.com/Gisat/app-gisat-deckglSandbox/commit/ed16318bc5b9b96d38e46138724865b59e589ff5))
+
 ## [1.27.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.26.0...v1.27.0) (2026-11-24)
 
 ### Features
