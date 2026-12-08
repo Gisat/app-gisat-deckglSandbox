@@ -15,6 +15,7 @@ function AppContent() {
         'Other': false,
         'GDA Water': false,
         'TiTiler DEMO': false,
+        'Tileserver-RS': false,
         '3d Terrain': false,
     });
     // Collapse the map navigation to a narrow rail so the map gets nearly the
@@ -37,7 +38,7 @@ function AppContent() {
     }, {});
 
     // Define group order
-    const groupOrder = ['ČEPS', '3DFLUS CCN', 'InSAR Bridges', 'GDA Water', '3DFLUS', 'GeoParquet', 'TiTiler DEMO', '3d Terrain', 'Other'];
+    const groupOrder = ['ČEPS', '3DFLUS CCN', 'InSAR Bridges', 'GDA Water', '3DFLUS', 'GeoParquet', 'TiTiler DEMO', 'Tileserver-RS', '3d Terrain', 'Other'];
     const sortedGroups = groupOrder.filter(g => g in groupedMaps);
 
     // Auto-expand group when path changes

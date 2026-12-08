@@ -54,3 +54,20 @@ wheels/
 
 # Kilo CLI workspace temp dir (managed by kilo-docker wrapper)
 tmp/
+
+# tileserver-rs: the local-build path is RETIRED. The stack now runs the official
+# image ghcr.io/vinayakkulkarni/tileserver-rs (see deploy/tileserver/USAGE.md), so
+# the generated build context (binary + ~219 MB of vendored .so/.db files) must
+# never come back. Kept as a guard in case an old checkout reintroduces it.
+deploy/tileserver/tileserver-runtime/
+
+# fetch-tile-cache artifacts. The go-pmtiles binary is downloaded on first use
+# (~57 MB, pinned by PMTILES_VERSION in compile-pmtiles.sh); crawls and their
+# PMTiles derivatives are build output, not source.
+deploy/fetch-tile-cache/bin/
+deploy/fetch-tile-cache/*.mbtiles
+deploy/fetch-tile-cache/*.mbtiles-wal
+deploy/fetch-tile-cache/*.mbtiles-shm
+deploy/fetch-tile-cache/*.mbtiles.misses.txt
+deploy/fetch-tile-cache/*.pmtiles
+deploy/fetch-tile-cache/*.pmtiles.tmp
