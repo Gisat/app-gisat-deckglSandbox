@@ -67,8 +67,8 @@ check "manila-rgb tile z11/1709/938 is a non-blank PNG" \
 #    What IS stable and still meaningful: a cache hit is sub-millisecond, and
 #    the cache returns byte-identical bytes. A stack without the cache path
 #    (#1732 in v2.42.0) has to warp the COG and encode a PNG on every single
-#    request, which cannot hold ~1 ms on a 207 KB tile, and re-encoding would
-#    also make byte identity across requests a coin flip.
+#    request, which cannot hold sub-millisecond, and re-encoding would also
+#    make byte identity across requests a coin flip.
 #    So: assert both. Tile z7/106/58 is a whole-Luzon overview: it touches many
 #    COG blocks, so a re-render costs ~5-80 ms while a cache hit is ~0.5 ms.
 #    That 10x gap is what makes the threshold meaningful — on a light z11 tile a
