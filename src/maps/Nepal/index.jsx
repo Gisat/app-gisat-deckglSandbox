@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { COORDINATE_SYSTEM } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
 import { BitmapLayer } from '@deck.gl/layers';

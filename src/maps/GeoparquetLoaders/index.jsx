@@ -1,6 +1,6 @@
 // src/maps/GeoparquetLoadersJSObjects.jsx
 import { useEffect, useState } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers'; // TileLayer from geo-layers
 import { BitmapLayer, ScatterplotLayer } from '@deck.gl/layers'; // BitmapLayer, ScatterplotLayer from layers

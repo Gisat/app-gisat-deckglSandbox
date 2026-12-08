@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { DeckGL, WebMercatorViewport } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
+import { WebMercatorViewport } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
 import { BitmapLayer } from '@deck.gl/layers';

@@ -1,6 +1,6 @@
 // src/maps/PolygonMap3D.jsx
 import { useEffect, useState, useRef } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView, WebMercatorViewport } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
 import { PolygonLayer, BitmapLayer } from '@deck.gl/layers';

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { DeckGL, WebMercatorViewport, FlyToInterpolator } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
+import { WebMercatorViewport, FlyToInterpolator } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
 import {
     ScatterplotLayer,
