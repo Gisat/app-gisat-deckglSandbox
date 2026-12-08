@@ -1,6 +1,6 @@
 // src/maps/GeoparquetLoadersBinary.jsx
 import { useEffect, useState } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView } from '@deck.gl/core';
 import {TileLayer} from '@deck.gl/geo-layers';
 import {BitmapLayer } from '@deck.gl/layers';

@@ -1,6 +1,6 @@
 // src/maps/MapApp1.jsx
 import { useState, useEffect } from 'react';
-import { DeckGL } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
 import { MapView } from '@deck.gl/core';
 import { BitmapLayer } from '@deck.gl/layers';
 import chroma from "chroma-js";

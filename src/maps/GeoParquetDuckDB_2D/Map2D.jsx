@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
-import { DeckGL, WebMercatorViewport } from 'deck.gl';
+import { DeckGL } from '@deck.gl/react';
+import { WebMercatorViewport } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
 import { ScatterplotLayer, BitmapLayer } from '@deck.gl/layers';
 import { scaleLinear } from 'd3-scale';
