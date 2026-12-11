@@ -54,3 +54,7 @@ wheels/
 
 # Kilo CLI workspace temp dir (managed by kilo-docker wrapper)
 tmp/
+
+# Generated 3D Tiles for the Prague 7-1 POC (built by poc_pipeline/ outside the repo)
+public/data/prague_7_1_3dtiles/
+public/data/prague_3dtiles_all/
