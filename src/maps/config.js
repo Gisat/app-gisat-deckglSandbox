@@ -40,6 +40,7 @@ import MintarderRuhrtalbruecke from './MintarderRuhrtalbruecke/index.jsx';
 import PolakyHradec from './PolakyHradec/index.jsx';
 import PolakyHradecV2 from './PolakyHradecV2/index.jsx';
 import PolakyHradecV3 from './PolakyHradecV3/index.jsx';
+import Prague3DTilesPoc from './Prague3DTilesPoc/index.jsx';
 
 const mapApps = [
     { category: 'ČEPS', name: 'Poláky, Hradec', path: '/polaky-hradec', component: PolakyHradec, description: 'Poláky (Hradec) InSAR arrows / near-zero spheres coloured by VEL_AVG on satellite-draped 3D terrain with per-point displacement timelines; clickable 3D pylon meshes (kocka/dunaj/portal) group their linked InSAR points into a 3D feature-space chart' },
@@ -76,6 +77,7 @@ const mapApps = [
     { category: '3DFLUS CCN', name: 'Arrow LOD Stream 3D', path: '/arrow-lod-stream-3d', component: ArrowLODStream3D },
     { category: '3DFLUS CCN', name: 'Terrain Interactive Slider', path: '/terrain-interactive-slider', component: MisicuniDam },
     { category: '3DFLUS CCN', name: 'Selection Drawing 3D', path: '/selection-drawing-3d', component: SelectionDrawing3D },
+    { category: '3DFLUS CCN', name: 'Prague 3D buildings (16 sheets)', path: '/prague-3d-buildings', component: Prague3DTilesPoc, description: 'All 16 BD3_Prah_*_shp map sheets (10 x 8 km, S-JTSK PolygonZ, Bpv heights) merged into one OGC 3D Tiles 1.1 tileset by poc_pipeline/phase2_multisheet/build_multisheet.py: an empty root over 2.4 km extruded-footprint prisms, 1.2 km prisms and 600 m full-detail face tiles (refine REPLACE), class colours from TYP, drawn with no vertical offset because Bpv matches the terrain datum. Border buildings are whole and unique per sheet (surveyed). The optional "DEM + basemap" toggle adds the 1 m Prague DTM via CogTerrainLayer with a Carto light basemap draped on it; with the toggle off the buildings render on the plain canvas' },
     { category: '3DFLUS CCN', name: '3D Feature Charts', path: '/3d-feature-charts', component: FeatureScatterChart3D },
     { category: 'GDA Water', name: 'Misicuni Dam', path: '/misicuni-dam', component: MisicuniDam, description: 'Simple dam presentation map connected to GDA Water group' },
     { category: 'GDA Water', name: 'Tabqa Dam', path: '/tabqa', component: TabqaDam, description: 'Tabqa Dam, Syria - OSM basemap' },
