@@ -1,3 +1,9 @@
+## [1.36.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.35.0...v1.36.0) (2026-12-14)
+
+### Features
+
+* **prague:** live LoD tile HUD and trimmed traversal ([f6847df](https://github.com/Gisat/app-gisat-deckglSandbox/commit/f6847dfb77dd68822f9a42c019da3e3034ce551d))
+
 ## [1.35.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.2...v1.35.0) (2026-12-14)
 
 ### Features
