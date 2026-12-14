@@ -11,7 +11,7 @@
 // surface, the Carto basemap is draped on it with TerrainExtension (needs the zRange
 // reported by useTerrainZRange or its tiles are frustum-culled in tilted views), and the
 // 3D Tiles layer draws on top. Putting the basemap before the terrain hides it.
-import {useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {DeckGL} from '@deck.gl/react';
 import {AmbientLight, DirectionalLight, LightingEffect, MapView} from '@deck.gl/core';
 import {Tile3DLayer, TileLayer} from '@deck.gl/geo-layers';
@@ -62,6 +62,25 @@ const INITIAL_VIEW_STATE = {
     maxZoom: 19,
 };
 
+const EMPTY_TILE_STATS = {visible: 0, coarse: 0, medium: 0, detail: 0, fetched: 0};
+
+// Tree depth is the LoD here: 1 = 2.4 km skyline prisms, 2 = 1.2 km district
+// prisms, >=3 = 600 m full 3D building mesh.
+function getTileLodTier(tile) {
+    if (typeof tile.depth === 'number') {
+        if (tile.depth === 1) return 'coarse';
+        if (tile.depth === 2) return 'medium';
+        if (tile.depth >= 3) return 'detail';
+        return null;
+    }
+    // The deployed tileset still uses a_/b_/c_ prefixes; new builds may use words.
+    const url = tile.contentUrl || '';
+    if (url.includes('/coarse_') || url.includes('/a_')) return 'coarse';
+    if (url.includes('/medium_') || url.includes('/b_')) return 'medium';
+    if (url.includes('/detail_') || url.includes('/c_')) return 'detail';
+    return null;
+}
+
 // Shared chrome for the floating card, mirrored from PolakyHradecV2: opaque white on
 // purpose so the map never shows through the controls.
 const OVERLAY_CARD_STYLE = {
@@ -101,9 +120,48 @@ const lightingEffect = new LightingEffect({
 
 function Prague3DTilesPoc() {
     const [extras, setExtras] = useState(FALLBACK_EXTRAS);
-    const [loadedTiles, setLoadedTiles] = useState(0);
+    const [tileStats, setTileStats] = useState(EMPTY_TILE_STATS);
     const [showTerrain, setShowTerrain] = useState(false);
     const {zRange, onZRangeUpdate} = useTerrainZRange();
+
+    // selectedTiles is mutated in place by every traversal, so hold the tileset in a
+    // ref and sample it on demand instead of re-subscribing React state to it.
+    const tilesetRef = useRef(null);
+    const fetchedRef = useRef(0);
+    const refreshFrameRef = useRef(0);
+
+    // One commit per frame: a single traversal can fire several callbacks, and held
+    // tiles are only appended after onTraversalComplete has returned.
+    const scheduleTileStatsRefresh = useCallback(() => {
+        if (refreshFrameRef.current) {
+            return;
+        }
+        refreshFrameRef.current = requestAnimationFrame(() => {
+            refreshFrameRef.current = 0;
+            const selected = tilesetRef.current?.selectedTiles || [];
+            let coarse = 0;
+            let medium = 0;
+            let detail = 0;
+            for (const tile of selected) {
+                const tier = getTileLodTier(tile);
+                if (tier === 'coarse') coarse++;
+                else if (tier === 'medium') medium++;
+                else if (tier === 'detail') detail++;
+            }
+            const next = {visible: selected.length, coarse, medium, detail, fetched: fetchedRef.current};
+            setTileStats((prev) =>
+                prev.visible === next.visible &&
+                prev.coarse === next.coarse &&
+                prev.medium === next.medium &&
+                prev.detail === next.detail &&
+                prev.fetched === next.fetched
+                    ? prev
+                    : next
+            );
+        });
+    }, []);
+
+    useEffect(() => () => cancelAnimationFrame(refreshFrameRef.current), []);
 
     const layers = useMemo(() => {
         const result = [];
@@ -158,14 +216,28 @@ function Prague3DTilesPoc() {
                 loadOptions: {
                     '3d-tiles': {decodeQuantizedPositions: false},
                     tileset: {
-                        maximumScreenSpaceError: 16,
+                        // The view target sits at z=0 while the tiles are at 176-475 m,
+                        // so distances are short and SSE runs high; a coarser threshold
+                        // trims near-tile churn. dynamicScreenSpaceError is a no-op in
+                        // @loaders.gl/tiles 4.5.x, so it is not used here.
+                        maximumScreenSpaceError: 24,
+                        // Must stay off: this port's shouldSelectTile returns
+                        // `contentAvailable && !skipLevelOfDetail`, so enabling it selects
+                        // nothing at all. The SSE threshold does the work instead.
+                        skipLevelOfDetail: false,
                         maximumMemoryUsage: 512,
+                        // Tile3DLayer does not forward this prop itself; it has to ride
+                        // in loadOptions.tileset to reach the Tileset3D constructor.
+                        onTraversalComplete: (tiles) => {
+                            scheduleTileStatsRefresh();
+                            return tiles;
+                        },
                     },
                 },
                 // Read zStats/groundBpv from the tileset the layer already loaded, so a
                 // rebuild only needs a copy and the JSON is not fetched a second time.
-                onTilesetLoad: (tileset) => {
-                    const next = tileset.root?.extras;
+                onTilesetLoad: (tileset3d) => {
+                    const next = tileset3d.root?.extras;
                     if (next?.origin) {
                         setExtras({
                             origin: next.origin,
@@ -173,15 +245,22 @@ function Prague3DTilesPoc() {
                             groundBpv: next.groundBpv || FALLBACK_EXTRAS.groundBpv,
                         });
                     }
-                    setLoadedTiles(0);
+                    tilesetRef.current = tileset3d;
+                    fetchedRef.current = 0;
+                    scheduleTileStatsRefresh();
                 },
-                onTileLoad: () => setLoadedTiles((count) => count + 1),
+                onTileLoad: () => {
+                    fetchedRef.current++;
+                    // Streaming can end without another traversal, so flush the final
+                    // fetched count rather than waiting for a callback that may not come.
+                    scheduleTileStatsRefresh();
+                },
                 onTileError: (tile, message, url) => console.error('[prague3dtiles]', url, message),
             })
         );
 
         return result;
-    }, [showTerrain, zRange, onZRangeUpdate]);
+    }, [showTerrain, zRange, onZRangeUpdate, scheduleTileStatsRefresh]);
 
     return (
         <DeckGL
@@ -211,7 +290,10 @@ function Prague3DTilesPoc() {
                 <div>Terrain: DTM 1 m Prague COG (Bpv) + Carto drape, optional</div>
                 <div>Ground Bpv: p05 {extras.groundBpv.p05} m, p50 {extras.groundBpv.p50} m</div>
                 <div>Source Z: {extras.zStats.min}&ndash;{extras.zStats.max} m (Bpv), no offset</div>
-                <div>Tiles loaded: {loadedTiles}</div>
+                <div>Visible tiles: {tileStats.visible} &middot; fetched: {tileStats.fetched}</div>
+                <div>
+                    Active LoD: coarse {tileStats.coarse} &middot; medium {tileStats.medium} &middot; detail {tileStats.detail}
+                </div>
             </div>
         </DeckGL>
     );
