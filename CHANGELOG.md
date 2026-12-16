@@ -1,3 +1,9 @@
+## [1.36.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.36.0...v1.36.1) (2026-12-16)
+
+### Bug Fixes
+
+* **mintarder:** map track paths from new insar_tser mount ([dab2078](https://github.com/Gisat/app-gisat-deckglSandbox/commit/dab2078c15fd5ec1536832a1ec8bd8835a931860))
+
 ## [1.36.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.35.0...v1.36.0) (2026-12-14)
 
 ### Features
