@@ -1,7 +1,7 @@
 # =============================================================================
 # Stage 1 — Build frontend (Vite/React, always built at base /)
 # =============================================================================
-FROM node:22-alpine AS builder
+FROM docker.io/library/node:26.15.1-slim@sha256:a4efc90226635fd02bc899aef20884ba9ecf4c7cd4934c4f574b354bb23cd2cd AS builder
 
 WORKDIR /build
 
