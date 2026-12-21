@@ -1,3 +1,21 @@
+## [1.36.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.36.0...v1.36.1) (2026-12-16)
+
+### Bug Fixes
+
+* **mintarder:** map track paths from new insar_tser mount ([dab2078](https://github.com/Gisat/app-gisat-deckglSandbox/commit/dab2078c15fd5ec1536832a1ec8bd8835a931860))
+
+## [1.36.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.35.0...v1.36.0) (2026-12-14)
+
+### Features
+
+* **prague:** live LoD tile HUD and trimmed traversal ([f6847df](https://github.com/Gisat/app-gisat-deckglSandbox/commit/f6847dfb77dd68822f9a42c019da3e3034ce551d))
+
+## [1.35.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.2...v1.35.0) (2026-12-14)
+
+### Features
+
+* **prague:** add 3D buildings 3D Tiles POC view ([af4448d](https://github.com/Gisat/app-gisat-deckglSandbox/commit/af4448d5243e8780242b296fb2ab8c304e1359ec))
+
 ## [1.34.2](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.34.1...v1.34.2) (2026-12-04)
 
 ### Bug Fixes

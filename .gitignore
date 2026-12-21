@@ -71,3 +71,7 @@ deploy/fetch-tile-cache/*.mbtiles-shm
 deploy/fetch-tile-cache/*.mbtiles.misses.txt
 deploy/fetch-tile-cache/*.pmtiles
 deploy/fetch-tile-cache/*.pmtiles.tmp
+
+# Generated 3D Tiles for the Prague 7-1 POC (built by poc_pipeline/ outside the repo)
+public/data/prague_7_1_3dtiles/
+public/data/prague_3dtiles_all/

@@ -14,14 +14,14 @@
 import { LOS_TRACK_SYMBOL_SHAPES } from '../../layers/factory/losTrackSymbolShapes';
 
 // Authoritative CORS-enabled source: CloudFerro `tser` S3 bucket. The manifest
-// contains processing-host paths such as /mnt/insar_archive/Insar4AIT/..., and
+// contains processing-host paths such as /mnt/insar_tser/Insar4AIT/..., and
 // the bucket keeps the Insar4AIT segment, so only the mount root is swapped.
 export const MANIFEST_URL =
   'https://s3.waw4-1.cloudferro.com/tser/Insar4AIT/PILOT_kart/tracks_files.json';
 
 export const PUBLIC_ARCHIVE_ROOT =
   'https://s3.waw4-1.cloudferro.com/tser/';
-export const MOUNTED_ARCHIVE_ROOT = '/mnt/insar_archive/';
+export const MOUNTED_ARCHIVE_ROOT = '/mnt/insar_tser/';
 
 // Shapes are assigned by manifest order and cycle after the fifth track, so the
 // list order alone controls the visual identity of every track. The list is
