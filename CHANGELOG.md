@@ -1,3 +1,35 @@
+## [1.37.0](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.36.1...v1.37.0) (2026-12-21)
+
+### Features
+
+* **fetch-tile-cache:** standalone {z}/{x}/{y} crawler to MBTiles ([20f051d](https://github.com/Gisat/app-gisat-deckglSandbox/commit/20f051df23ccadc866e2410eae429dbc96e559ad))
+* **io-lulc:** serve z3; correct the earlier "z3/z4 unservable" claim ([b0cf882](https://github.com/Gisat/app-gisat-deckglSandbox/commit/b0cf882f37d1276567609285219ddb7d07e540b3)), references [#c4281b](https://github.com/Gisat/app-gisat-deckglSandbox/issues/c4281b)
+* **tileserver-demo:** drop worldcereal COG source — sentinel2-mosaic only ([c0a8b7d](https://github.com/Gisat/app-gisat-deckglSandbox/commit/c0a8b7d39cf02b41790ed37106d19f5c7239a8bd))
+* **tileserver-demo:** replace failed STAC demo with proven Manila RGB COG ([e931266](https://github.com/Gisat/app-gisat-deckglSandbox/commit/e9312666efaf0a345ab10829cc358c70f2cd88bd))
+* **tileserver-demo:** wire Tileserver-RS category (proxy + WorldCereal + Sentinel-2 demos) ([129ffde](https://github.com/Gisat/app-gisat-deckglSandbox/commit/129ffde9411b0b9ccde76dcb12dd6c7a25a7a322))
+* **tileserver-deploy:** add STAC+mosaic tileserver-rs stack ([4f46a25](https://github.com/Gisat/app-gisat-deckglSandbox/commit/4f46a2511c66ec36d3cc5cd69debdd2b27fedc92))
+* **tileserver-rs:** STAC IO LULC demo + tile hover inspector ([49c05a7](https://github.com/Gisat/app-gisat-deckglSandbox/commit/49c05a7c0dcb6cc7aa3977c27ae5750f77fcce25))
+* **tileserver:** draw a bbox on the STAC demo to generate the fetch-tiles command ([b65b9e3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/b65b9e375d11b8fb133415193bd22a7b8e5fb2e3))
+* **tileserver:** keep the data on screen, and say why a bbox misses it ([7bebcb0](https://github.com/Gisat/app-gisat-deckglSandbox/commit/7bebcb03061cb26640dbbaa7d1018b119cbc5838))
+* **tileserver:** keep the drawn crawl bbox on the map, name it MBTiles cache ([b1bcb56](https://github.com/Gisat/app-gisat-deckglSandbox/commit/b1bcb562ed36c2289e9f6105cbf5ec1b4590dbcd))
+* **tileserver:** run the official v2.42.0 image; probe tiles with real data ([9936b59](https://github.com/Gisat/app-gisat-deckglSandbox/commit/9936b59dbc1ef051e73820fd4b3ab28cb6d0f16f)), references [#1731](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1731) [#1732](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1732) [#1733](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1733) [#1734](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1734) [#1735](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1735) [#1736](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1736) [#1737](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1737) [#1738](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1738) [#1739](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1739) [#1772](https://github.com/Gisat/app-gisat-deckglSandbox/issues/1772)
+* **tileserver:** session-cumulative tile stats with a Reset button ([dcee1ed](https://github.com/Gisat/app-gisat-deckglSandbox/commit/dcee1eda51b5b4a226e34704d4137fdc261df6cd))
+* **tileserver:** show and copy the fully-qualified endpoint URL ([cc829bc](https://github.com/Gisat/app-gisat-deckglSandbox/commit/cc829bccdd6f19182b68cf0129014a724304003e))
+
+### Bug Fixes
+
+* **io-lulc:** advertise true global extent, floor zoom at 5, start over Prague ([26a6cd3](https://github.com/Gisat/app-gisat-deckglSandbox/commit/26a6cd39c87a2ad1cfc623570def77c0ca018c3d))
+* **lint:** drop dead no-console directives from vite.config.js ([52f8bbb](https://github.com/Gisat/app-gisat-deckglSandbox/commit/52f8bbb651a443139e378eff8233f26981944ef6))
+* **tileserver-demo:** decisive cache-timing check in verify.sh + USAGE.md ([567c53a](https://github.com/Gisat/app-gisat-deckglSandbox/commit/567c53aa32d53905d13a1c17d1daa51282f91411))
+* **tileserver-demo:** place probe tile fully inside COG footprint ([993de09](https://github.com/Gisat/app-gisat-deckglSandbox/commit/993de09374e03b903de545411a190b0029ca38af))
+* **tileserver-demo:** ship NSS resolver + CA trust store in offline image ([540803e](https://github.com/Gisat/app-gisat-deckglSandbox/commit/540803e32441027db70426237ca7ac0caf28df6c))
+* **tileserver:** complete tile URL in the right-click menu ([8af7361](https://github.com/Gisat/app-gisat-deckglSandbox/commit/8af7361ed605355383ea3cc89f0417eb0d299777))
+* **tileserver:** correct zoom floor for 256px tiles; stop layer minZoom blanking ([bb9b340](https://github.com/Gisat/app-gisat-deckglSandbox/commit/bb9b34019cb338f250655b29575499875ae9d78e)), references [#c4281b](https://github.com/Gisat/app-gisat-deckglSandbox/issues/c4281b)
+* **tileserver:** healthcheck must use bash /dev/tcp (offline image has no curl) ([8dce06d](https://github.com/Gisat/app-gisat-deckglSandbox/commit/8dce06d1e662250d8931a0685b71a11f347a31d8))
+* **tileserver:** size the map to its container so drawn bboxes stay put ([cb79863](https://github.com/Gisat/app-gisat-deckglSandbox/commit/cb79863aa644ee3c945db589a74c5e9e8095b3ac))
+* **tileserver:** stop wheel zoom from panning the map ([9eb7cf7](https://github.com/Gisat/app-gisat-deckglSandbox/commit/9eb7cf7b27ab4e5fc7266d79295ca6001eb4865d))
+* **vite:** also filter warnOnce so sourcemap noise stays quiet ([f7cd4ee](https://github.com/Gisat/app-gisat-deckglSandbox/commit/f7cd4ee6fbcd970e8c8223f6880d32d46c5f743a))
+
 ## [1.36.1](https://github.com/Gisat/app-gisat-deckglSandbox/compare/v1.36.0...v1.36.1) (2026-12-16)
 
 ### Bug Fixes
